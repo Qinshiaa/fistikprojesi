@@ -1,0 +1,299 @@
+/* ==================================================================
+ * wizard.css — Uydu haritası tabanlı bahçe ekleme sihirbazı
+ * ------------------------------------------------------------------
+ * KURAL: Ham renk kodu yazılmaz; tüm renkler base.css tokenlarından
+ * gelir. Koyu tema ek kural gerektirmez.
+ * ================================================================ */
+
+.gw [hidden],
+.gw-panel[hidden],
+.gw-karo-uyari[hidden] { display: none !important; }
+
+/* ==================================================================
+ * 1) ADIM GÖSTERGESİ
+ * ================================================================ */
+
+.gw-adimlar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-4);
+  padding: 0;
+  list-style: none;
+}
+
+.gw-adim {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.gw-adim-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface-3);
+  border-radius: 50%;
+}
+
+.gw-adim.aktif {
+  color: var(--brand);
+  border-color: var(--brand);
+  background: var(--surface-2);
+}
+
+.gw-adim.aktif .gw-adim-no {
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.gw-adim.tamam .gw-adim-no {
+  color: var(--on-brand);
+  background: var(--brand-light);
+}
+
+.gw-adim-ad {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Dar telefonda etiketler alt alta sığsın */
+@media (max-width: 560px) {
+  .gw-adimlar { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ==================================================================
+ * 2) UYARI / BİLGİ ŞERİTLERİ
+ * ================================================================ */
+
+.gw-uyari {
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--danger);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border));
+  border-radius: var(--r-md);
+}
+
+.gw-panel { padding: var(--sp-4); }
+
+.gw-yonlendirme,
+.gw-bilgi,
+.gw-ozet {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.gw-bilgi,
+.gw-ozet {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.gw-ozet { font-size: var(--fs-md); }
+
+/* ==================================================================
+ * 3) ARAMA VE SONUÇ LİSTESİ
+ * ================================================================ */
+
+.gw-arama-satir {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.gw-arama-satir input { flex: 1 1 auto; min-width: 0; }
+.gw-arama-satir .btn { flex: 0 0 auto; }
+
+.gw-sonuclar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+
+.gw-sonuc {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: background var(--gecis), border-color var(--gecis);
+}
+
+.gw-sonuc:hover { background: var(--surface-2); }
+.gw-sonuc.secili {
+  color: var(--brand);
+  border-color: var(--brand);
+  background: var(--surface-2);
+}
+
+/* ==================================================================
+ * 4) HARİTA KUTUSU
+ * ================================================================ */
+
+.gw-harita-kap {
+  position: relative;
+  margin-bottom: var(--sp-4);
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+
+.gw-harita {
+  width: 100%;
+  height: 55vh;
+  min-height: 280px;
+}
+
+@media (min-width: 760px) {
+  .gw-harita { height: 520px; }
+}
+
+/* Karo yüklenemediğinde haritanın üstünde duran şerit */
+.gw-karo-uyari {
+  position: absolute;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  right: var(--sp-2);
+  z-index: 1000;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--warn);
+  background: var(--surface);
+  border: 1px solid var(--warn);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-2);
+}
+
+/* Leaflet atıf şeridi base tokenlarına uysun */
+.gw-harita .leaflet-control-attribution {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+.gw-harita .leaflet-control-attribution a { color: var(--brand); }
+.gw-harita .leaflet-bar a {
+  color: var(--text);
+  background: var(--surface);
+  border-bottom-color: var(--border);
+}
+.gw-harita .leaflet-bar a:hover { background: var(--surface-2); }
+
+/* ==================================================================
+ * 5) SINIR POLİGONU, KÖŞE İŞARETLERİ, AĞAÇ NOKTALARI
+ * ================================================================ */
+
+.gw-sinir {
+  stroke: var(--brand) !important;
+  stroke-width: 2 !important;
+  fill: var(--brand) !important;
+  fill-opacity: .18 !important;
+}
+
+.gw-kose-icon {
+  background: transparent;
+  border: 0;
+}
+
+.gw-kose-no {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--on-brand);
+  background: var(--brand);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: var(--shadow-1);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.gw-agac-nokta {
+  fill: var(--brand-light) !important;
+  stroke: var(--surface) !important;
+  stroke-width: 1 !important;
+}
+
+/* ==================================================================
+ * 6) AYAR FORMU
+ * ================================================================ */
+
+.gw-ayar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 var(--sp-4);
+}
+
+.gw-yon-satir {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.gw-yon-satir input {
+  flex: 1 1 90px;
+  min-width: 0;
+}
+
+.gw-yon-satir .btn {
+  flex: 1 1 auto;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+/* ==================================================================
+ * 7) ALT DÜĞMELER
+ * ================================================================ */
+
+.gw-alt {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-5);
+}
+
+.gw-alt .grow { min-width: 0; }
+
+@media (max-width: 420px) {
+  .gw-alt .btn { flex: 1 1 100%; }
+  .gw-alt .grow { display: none; }
+}
+
+@media print {
+  .gw { display: none !important; }
+}

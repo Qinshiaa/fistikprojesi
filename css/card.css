@@ -1,0 +1,853 @@
+/* ==================================================================
+ * card.css — AĞAÇ KARTI ekranı  (js/views/treeCard.js)
+ * ------------------------------------------------------------------
+ * KURAL: Burada tek bir ham renk kodu yoktur. Bütün renkler, boşluklar,
+ * yuvarlaklıklar ve yazı boyutları base.css'teki tokenlardan gelir.
+ * Böylece koyu tema kendiliğinden çalışır.
+ *
+ * DÜZEN:
+ *   • Telefon  → tek sütun + sekmeler (Genel · Fotoğraf · Sağlık · Geçmiş)
+ *   • Masaüstü → 3 sütun, sekmeler kaybolur, her bölüm aynı anda görünür
+ *
+ * SAHA KULLANIMI: Dokunulabilir her hedef en az 44px (--tap).
+ * ================================================================ */
+
+/* ==================================================================
+ * 1) KART GÖVDESİ
+ * ================================================================ */
+
+.tc {
+  /* Ağacın durum rengi. treeCard.js her rozet/düğme için
+     style.setProperty("--tc-durum-renk", statusMeta(...).color) ile
+     base.css'teki --st-* tokenlarından birini yazar. Yazılmadığı
+     sürece nötr yüzey rengi görünür (tanımsız değişken kalmasın). */
+  --tc-durum-renk: var(--surface-3);
+
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
+  padding: var(--sp-3) var(--sp-3) var(--sp-6);
+}
+
+/* ÖNEMLİ: .btn gibi sınıflar "display" tanımladığı için tarayıcının
+   kendi [hidden] kuralını ezer ve gizlenmesi gereken düğmeler ekranda
+   kalırdı. Kart içinde hidden özniteliği her zaman gizler. */
+.tc [hidden] { display: none !important; }
+
+/* ==================================================================
+ * 2) BAŞLIK
+ * ================================================================ */
+
+.tc-head {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  padding: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-3);
+}
+
+.tc-head-ust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.tc-head-eylem {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.tc-geri { flex: 0 0 auto; }
+
+/* Favori düğmesi seçiliyken belirgin olsun */
+.tc-favori.secili {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+.tc-yildiz { font-size: var(--fs-lg); line-height: 1; }
+
+/* Çok dar ekranda düğmelere yer açmak için yıldız yeter */
+@media (max-width: 400px) {
+  .tc-favori-yazi { display: none; }
+}
+
+.tc-kimlik {
+  margin-top: var(--sp-3);
+}
+
+.tc-kod {
+  margin: 0;
+  font-size: var(--fs-xl);
+  letter-spacing: .5px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.tc-kirinti {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin: var(--sp-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.tc-ayrac { color: var(--text-dim); }
+
+.tc-sutun-not {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.tc-head-alt {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+
+/* Durum rozeti — rengi JS'te STATUS_META tokenından gelir */
+.tc-durum-rozet {
+  background: var(--tc-durum-renk, var(--surface-3));
+  color: var(--text);
+  border-color: var(--border-strong);
+  font-size: var(--fs-sm);
+  padding: var(--sp-1) var(--sp-3);
+}
+
+.tc-guncelleme {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+/* --- Kaydetme göstergesi ---------------------------------------- */
+.tc-kayit-durum {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  min-height: 1.2em;
+}
+.tc-kayit-durum.tc-bekliyor      { color: var(--warn); }
+.tc-kayit-durum.tc-kaydediliyor  { color: var(--text-muted); }
+.tc-kayit-durum.tc-kaydedildi    { color: var(--ok); }
+.tc-kayit-durum.tc-hata          { color: var(--danger); }
+
+/* TELEFON: gösterge kartın en tepesinde kalırsa, kullanıcı "Hızlı Dokunuş"
+   veya "Ağaç Bilgileri" bölümündeyken ekranın DIŞINDA kalır ve kaydın olup
+   olmadığını hiç göremez. Bu yüzden dar ekranda yapışkan başlığın hemen
+   altında, ekrana sabit küçük bir şerit olarak durur.
+   (Alt kenar yerine üst kenar: altta gezinme çubuğu, .tc-alt gezinme şeridi
+   ve bildirimler var; üstte yalnızca 56px'lik uygulama başlığı var.) */
+@media (max-width: 759px) {
+  .tc-kayit-durum {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    top: calc(56px + env(safe-area-inset-top) + var(--sp-2));
+    z-index: 55;              /* app-header (50) üstünde, bildirimlerin altında */
+
+    max-width: calc(100vw - var(--sp-5));
+    padding: var(--sp-2) var(--sp-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-2);
+  }
+
+  /* Yazı yokken kutu da yok */
+  .tc-kayit-durum:empty { display: none; }
+}
+
+/* ==================================================================
+ * 3) SEKMELER (yalnızca dar ekranda görünür)
+ * ================================================================ */
+
+.tc-sekmeler {
+  display: flex;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-1);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tc-sekme {
+  flex: 1 1 0;
+  min-width: max-content;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background var(--gecis), color var(--gecis);
+}
+
+.tc-sekme:hover { background: var(--surface-3); }
+
+.tc-sekme.secili,
+.tc-sekme[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--brand);
+  box-shadow: var(--shadow-1);
+}
+
+.tc-sayac {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+/* ==================================================================
+ * 4) GÖVDE VE BÖLÜMLER
+ * ================================================================ */
+
+.tc-govde { display: block; }
+
+/* Dar ekran: yalnızca seçili sekmenin bölümü görünür */
+@media (max-width: 999px) {
+  .tc .tc-bolum { display: none; }
+  .tc[data-aktif="genel"]  .tc-bolum[data-bolum="genel"],
+  .tc[data-aktif="foto"]   .tc-bolum[data-bolum="foto"],
+  .tc[data-aktif="saglik"] .tc-bolum[data-bolum="saglik"],
+  .tc[data-aktif="gecmis"] .tc-bolum[data-bolum="gecmis"] { display: block; }
+}
+
+/* Masaüstü: sekme yok, üç sütun yan yana */
+@media (min-width: 1000px) {
+  .tc-sekmeler { display: none; }
+
+  .tc-govde {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--sp-4);
+  }
+
+  .tc-bolum[data-bolum="genel"]  { grid-column: 1; grid-row: 1 / span 2; }
+  .tc-bolum[data-bolum="foto"]   { grid-column: 2; grid-row: 1; }
+  .tc-bolum[data-bolum="gecmis"] { grid-column: 2; grid-row: 2; }
+  .tc-bolum[data-bolum="saglik"] { grid-column: 3; grid-row: 1 / span 2; }
+
+  .tc-bolum .panel { margin-bottom: var(--sp-4); }
+}
+
+/* ==================================================================
+ * 5) HIZLI DOKUNUŞ GRUPLARI
+ * ================================================================ */
+
+/* Hızlı dokunuş paneli: parmakla en çok kullanılan yer, öne çıksın */
+.tc-hizli { border-color: var(--border-strong); }
+
+.tc-grup + .tc-grup {
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.tc-grup-bas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+
+.tc-grup-baslik {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+
+.tc-temizle {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  min-height: var(--tap);      /* eldivenle de dokunulabilsin */
+}
+.tc-temizle:hover { color: var(--danger); }
+
+.tc-secim-izgara {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: var(--sp-2);
+}
+
+.tc-secim {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: left;
+  color: var(--text);
+
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  cursor: pointer;
+
+  transition: background var(--gecis), border-color var(--gecis),
+              box-shadow var(--gecis), transform var(--gecis);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.tc-secim:hover { background: var(--surface-2); }
+.tc-secim:active { transform: translateY(1px); }
+
+.tc-secim.secili {
+  background: color-mix(in srgb, var(--brand) 12%, var(--surface));
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+  color: var(--text);
+}
+
+/* Seçili olanda net bir "✓" hissi: kalın kenarlık + koyu yazı */
+.tc-secim.secili .tc-secim-yazi { font-weight: 800; }
+
+.tc-secim-ikon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-md);
+  line-height: 1;
+  background: var(--surface-3);
+}
+
+/* Durum düğmelerinde ikon kutusu, o durumun harita rengini taşır */
+.tc-secim-renkli .tc-secim-ikon {
+  background: var(--tc-durum-renk, var(--surface-3));
+  border: 1px solid var(--border);
+}
+
+.tc-secim-yazi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ==================================================================
+ * 6) BİLGİ ALANLARI
+ * ================================================================ */
+
+.tc-bilgi .tc-alan-izgara { margin-bottom: 0; }
+
+.tc-alan-izgara {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--sp-3);
+}
+
+.tc-alan { margin-bottom: 0; }
+
+.tc-alan-satir {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-2);
+}
+
+.tc-alan-satir > input { flex: 1 1 auto; min-width: 0; }
+
+.tc-gps-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: var(--tap);
+}
+
+/* Geçersiz değer: kırmızı çerçeve + altında Türkçe açıklama */
+input.tc-hatali,
+textarea.tc-hatali {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
+}
+
+.tc-not-alan { margin-top: var(--sp-4); margin-bottom: 0; }
+
+.tc-not-alt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-1);
+}
+
+.tc-sayac-metin {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tc-sayac-metin.tc-sinirda { color: var(--warn); font-weight: 700; }
+
+/* ==================================================================
+ * 7) FOTOĞRAFLAR
+ * ================================================================ */
+
+.tc-yukleme {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.tc-galeri {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+
+/* Boş durum ve iskelet tüm satırı kaplasın */
+.tc-galeri > .empty-state,
+.tc-galeri > .tc-iskelet { grid-column: 1 / -1; }
+
+.tc-foto {
+  position: relative;
+  margin: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.tc-foto-ac {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--surface-3);
+  cursor: pointer;
+  line-height: 0;
+}
+
+.tc-foto-ac img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+}
+
+/* Alt bilgi satırı: solda tarih/boyut, sağda silme düğmesi.
+   Silme düğmesi ESKİDEN fotoğrafın sağ üst köşesinde, büyütme düğmesinin
+   ÜSTÜNDE duruyordu; büyütmek isteyen kullanıcı silme onayını açıyordu.
+   Artık büyütme alanının tamamen dışında. */
+.tc-foto-alt {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+}
+
+.tc-foto-bilgi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tc-foto-tarih { font-weight: 600; color: var(--text-muted); }
+.tc-foto-boyut { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
+.tc-foto-sil {
+  flex: 0 0 auto;
+
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+
+  font-size: var(--fs-md);
+  line-height: 1;
+  color: var(--danger);
+
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.tc-foto-sil:hover { background: var(--surface-2); }
+
+/* --- Büyütme penceresi (lightbox) ------------------------------- */
+.tc-lightbox {
+  position: fixed;
+  inset: 0;
+  /* Onay penceresi (10001) ve bildirimler (10000) bunun ÜSTÜNDE kalmalı */
+  z-index: 9998;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-4);
+
+  background: var(--backdrop);
+  backdrop-filter: blur(2px);
+}
+
+.tc-lb-ic {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-width: min(920px, 100%);
+  max-height: 100%;
+}
+
+.tc-lb-img {
+  max-width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+
+/* Arka plan her temada koyu olduğu için yazıyı yüzey rengi üstünde
+   gösteriyoruz; böylece koyu temada da okunaklı kalır. */
+.tc-lb-bilgi {
+  align-self: center;
+  max-width: 100%;
+  padding: var(--sp-1) var(--sp-3);
+  color: var(--text);
+  background: var(--surface);
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.tc-lb-eylem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+
+.tc-lb-sayac {
+  padding: var(--sp-1) var(--sp-3);
+  color: var(--text);
+  background: var(--surface);
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-lb-kapat {
+  position: absolute;
+  top: var(--sp-3);
+  right: var(--sp-3);
+  min-width: var(--tap);
+  min-height: var(--tap);
+}
+
+.tc-lb-sil {
+  position: absolute;
+  bottom: var(--sp-4);
+  right: var(--sp-4);
+}
+
+/* ==================================================================
+ * 8) SAĞLIK KAYITLARI
+ * ================================================================ */
+
+.tc-saglik-form { margin-bottom: var(--sp-4); }
+
+.tc-secilen-foto {
+  align-self: center;
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.tc-secilen-foto.tc-secildi { color: var(--ok); font-weight: 700; }
+
+.tc-kural-ipucu {
+  margin: var(--sp-3) 0;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+.tc-kural-ipucu.tc-uyari {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
+  background: color-mix(in srgb, var(--warn) 10%, var(--surface-2));
+}
+
+.tc-saglik-liste { margin-top: var(--sp-4); }
+
+.tc-alt-baslik {
+  margin: var(--sp-4) 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+
+.tc-saglik-kayit {
+  position: relative;
+  padding: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.tc-saglik-ust {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-2);
+}
+
+.tc-saglik-detay {
+  display: grid;
+  grid-template-columns: minmax(110px, auto) 1fr;
+  gap: var(--sp-1) var(--sp-3);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.tc-saglik-detay dt {
+  color: var(--text-dim);
+  font-weight: 700;
+}
+.tc-saglik-detay dd {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.tc-saglik-foto {
+  display: inline-block;
+  margin-top: var(--sp-2);
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  cursor: pointer;
+  line-height: 0;
+}
+.tc-saglik-foto img {
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: var(--r-sm);
+  display: block;
+}
+
+.tc-kayit-sil {
+  margin-top: var(--sp-2);
+  color: var(--danger);
+}
+
+/* ==================================================================
+ * 9) GEÇMİŞ
+ * ================================================================ */
+
+.tc-gecmis td { vertical-align: top; }
+
+.tc-eski { color: var(--text-dim); text-decoration: line-through; }
+.tc-ok   { color: var(--text-dim); }
+.tc-yeni { color: var(--text); font-weight: 700; }
+
+/* ==================================================================
+ * 10) ALT GEZİNME (önceki / sonraki)
+ * ================================================================ */
+
+/* Telefonda .nav `position:fixed; bottom:0` (yükseklik --nav-h + safe-area)
+   olduğu için `bottom:0` ile yapışan bu çubuk gezinme çubuğunun ARKASINDA
+   kalır; "Sonraki Ağaç" düğmesine dokunulamaz. Bu yüzden çubuk nav
+   yüksekliği kadar yukarıdan başlar. 760px üstünde nav akışa girdiği için
+   (position:static) offset sıfırlanır. */
+.tc-alt {
+  position: sticky;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  z-index: 5;                 /* nav (60) ile yarışmaz; sadece kart içeriğinin üstünde */
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+
+  margin-top: var(--sp-4);
+  padding: var(--sp-2) var(--sp-3);
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
+
+@media (min-width: 760px) {
+  .tc-alt {
+    bottom: 0;
+    padding-bottom: max(var(--sp-2), env(safe-area-inset-bottom));
+  }
+}
+
+.tc-gez {
+  flex: 0 0 auto;
+  min-height: var(--tap);
+}
+
+.tc-alt-orta {
+  flex: 1 1 auto;
+  text-align: center;
+  font-size: var(--fs-xs);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .tc-alt-orta { display: none; }        /* dar ekranda düğmelere yer aç */
+  .tc-gez { flex: 1 1 0; }
+}
+
+/* ==================================================================
+ * 11) YÜKLENİYOR İSKELETİ
+ * ================================================================ */
+
+.tc-iskelet { padding: var(--sp-2) 0; }
+.tc-iskelet .skeleton { width: 100%; }
+.tc-iskelet .skeleton-title { width: 45%; }
+
+/* ==================================================================
+ * 12) YAZDIRMA KÜNYESİ
+ *     Ekranda görünmez; yalnızca kağıda basılır.
+ *     (base.css yazdırırken sadece .print-area'yı görünür bırakır.)
+ * ================================================================ */
+
+.tc .print-area { display: none; }
+
+@media print {
+  .tc { padding: 0; max-width: none; }
+
+  /* Renkler yine tokenlardan gelir; base.css yazdırma sırasında
+     bu tokenları kağıda uygun değerlerle (siyah/beyaz/gri) değiştirir. */
+  .tc .print-area {
+    display: block;
+    font-size: 11pt;
+    color: var(--text);
+  }
+
+  .tc-kunye-bas {
+    border-bottom: 2px solid var(--text);
+    padding-bottom: 6pt;
+    margin-bottom: 10pt;
+  }
+  .tc-kunye-bas h1 { font-size: 18pt; margin: 0 0 2pt; }
+  .tc-kunye-bas p  { margin: 0; font-size: 10pt; }
+
+  .tc-kunye-tablo {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 10pt;
+  }
+  .tc-kunye-tablo th,
+  .tc-kunye-tablo td {
+    border: 1px solid var(--border);
+    padding: 3pt 6pt;
+    text-align: left;
+    font-size: 10pt;
+    vertical-align: top;
+  }
+  .tc-kunye-tablo th {
+    width: 38%;
+    background: color-mix(in srgb, var(--text) 8%, var(--surface));
+    font-weight: 700;
+  }
+
+  .tc-kunye-not,
+  .tc-kunye-saglik { margin-bottom: 8pt; break-inside: avoid; }
+  .tc-kunye-not h2,
+  .tc-kunye-saglik h2 { font-size: 12pt; margin: 0 0 3pt; }
+  .tc-kunye-saglik ul { margin: 0; padding-left: 14pt; font-size: 10pt; }
+
+  .tc-kunye-foto { break-inside: avoid; }
+  .tc-kunye-foto img { max-width: 60mm; max-height: 60mm; }
+
+  .tc-kunye-alt {
+    margin-top: 10pt;
+    padding-top: 4pt;
+    border-top: 1px solid var(--border);
+    font-size: 8pt;
+  }
+
+  /* Ekrana ait bölümler kağıda gitmesin */
+  .tc-head,
+  .tc-sekmeler,
+  .tc-govde,
+  .tc-alt,
+  .tc-lightbox { display: none !important; }
+}
+
+/* ==================================================================
+ * ELLE EKLENEN AĞAÇ
+ * ================================================================ */
+
+.tc-elle-rozet {
+  white-space: nowrap;
+}
+
+.tc-elle-panel {
+  border: 1px solid var(--border);
+}
+
+.tc-elle-kilit {
+  margin-bottom: 0;
+}
+
+/* ==================================================================
+ * YALNIZCA GÖRÜNTÜLEME YETKİSİ (viewer)
+ * Düzenleme düğmeleri gizlenir; alanlar treeCard.js'te kilitlenir.
+ * ================================================================ */
+.tc-salt-okunur { margin: 0 0 var(--sp-3); }
+.tc[data-salt-okunur] .tc-saglik-form,
+.tc[data-salt-okunur] [data-rol="kameraBtn"],
+.tc[data-salt-okunur] [data-rol="galeriBtn"],
+.tc[data-salt-okunur] .tc-kayit-sil,
+.tc[data-salt-okunur] [data-rol="elleSil"],
+.tc[data-salt-okunur] [data-rol="favori"] { display: none !important; }

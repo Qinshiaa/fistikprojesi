@@ -1,0 +1,130 @@
+<!doctype html>
+<!--
+  ==================================================================
+  Fıstık Bahçesi Takip — giriş sayfası
+  ------------------------------------------------------------------
+  ÖNEMLİ NOT (geliştirici için):
+  Bu uygulama ES modülleri (<script type="module">) kullanır.
+  Modüller dosyaya ÇİFT TIKLAYARAK (file:///... adresiyle) AÇILMAZ;
+  tarayıcı güvenlik kuralı (CORS) yüzünden hiçbir js dosyası yüklenmez
+  ve ekran boş kalır. Denemek için klasörde küçük bir sunucu açın:
+
+      python -m http.server 8080      →  http://localhost:8080
+      npx serve .                     →  ekranda yazan adres
+  ==================================================================
+-->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fıstık Bahçesi Takip</title>
+  <meta name="description" content="Antep fıstığı bahçesi takip uygulaması: ağaç ağaç durum, cinsiyet, aşı ve ürün kaydı; bahçe haritası, hastalık takibi, faaliyet kayıtları ve raporlar.">
+  <meta name="color-scheme" content="light dark">
+  <!-- Tarayıcı çubuğunun rengi; tema seçimine göre aşağıdaki betik günceller -->
+  <meta name="theme-color" id="tema-rengi" content="#f2f6f0">
+
+  <!-- Telefona kurulunca tam ekran çalışsın -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fıstık Bahçesi">
+  <meta name="format-detection" content="telephone=no">
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- İkonlar icons/ klasöründeki PNG dosyalarıdır; olmayan dosyaya
+       link verilirse tarayıcı her açılışta 404 alır. -->
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="icons/favicon-16.png" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <!-- base.css tasarım tokenlarını tanımlar; diğerleri yalnızca onları kullanır -->
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/shell.css">
+  <link rel="stylesheet" href="css/map.css">
+  <link rel="stylesheet" href="css/card.css">
+  <link rel="stylesheet" href="css/reports.css">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/wizard.css">
+  <link rel="stylesheet" href="css/fieldMap.css">
+
+  <script>
+    /* Tema, sayfa çizilmeden ÖNCE uygulanır ki açılışta beyaz/siyah
+       parlama olmasın. app.js aynı anahtarı kullanır. */
+    (function () {
+      var secim = null;
+      try { secim = localStorage.getItem("fistik.theme"); } catch (e) { /* önemsiz */ }
+      if (secim === "dark" || secim === "light") {
+        document.documentElement.setAttribute("data-theme", secim);
+      }
+      var koyu = secim === "dark" ||
+        (secim !== "light" && window.matchMedia &&
+         window.matchMedia("(prefers-color-scheme: dark)").matches);
+      var meta = document.getElementById("tema-rengi");
+      if (meta) meta.setAttribute("content", koyu ? "#10160f" : "#f2f6f0");
+    })();
+  </script>
+</head>
+
+<body>
+
+  <!-- Uygulamanın çizileceği yer. app.js buranın içini doldurur. -->
+  <div id="app"></div>
+
+  <!--
+    AÇILIŞ EKRANI
+    JS yüklenene kadar görünür; app.js hazır olunca kaldırılır.
+    Modüller yüklenemezse (ör. dosya file:// ile açıldıysa) aşağıdaki
+    betik 10 saniye sonra kullanıcıya ne yapması gerektiğini söyler.
+  -->
+  <div id="splash" class="splash" role="status" aria-live="polite">
+    <div class="splash-ic">
+      <div class="splash-logo" aria-hidden="true">🌰</div>
+      <div class="splash-ad">Fıstık Bahçesi Takip</div>
+      <div class="spinner spinner-lg" aria-hidden="true"></div>
+      <p class="splash-not">Yükleniyor…</p>
+      <div id="splash-hata" class="splash-hata hidden">
+        <p><strong>Uygulama açılamadı.</strong></p>
+        <p>
+          Sayfa dosyaya çift tıklanarak açıldıysa çalışmaz. Uygulamanın
+          internet adresinden (https://…) veya yerel bir sunucudan
+          açılması gerekir.
+        </p>
+        <p>İnternetiniz varsa sayfayı yenilemeyi deneyin.</p>
+        <button type="button" class="btn btn-primary" id="splash-yenile">Sayfayı yenile</button>
+      </div>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="noscript-uyari">
+      <h1>JavaScript kapalı</h1>
+      <p>
+        Bu uygulamanın çalışması için tarayıcınızda JavaScript'in açık
+        olması gerekir. Lütfen tarayıcı ayarlarından JavaScript'i açıp
+        sayfayı yenileyin.
+      </p>
+    </div>
+  </noscript>
+
+  <script>
+    /* Modüller hiç yüklenemezse kullanıcı sonsuza kadar "Yükleniyor"
+       görmesin diye güvenlik ağı. */
+    (function () {
+      var btn = document.getElementById("splash-yenile");
+      if (btn) btn.addEventListener("click", function () { location.reload(); });
+
+      setTimeout(function () {
+        var s = document.getElementById("splash");
+        if (!s) return;                       // app.js açılışı bitirmiş
+        var h = document.getElementById("splash-hata");
+        if (h) h.classList.remove("hidden");
+        var n = s.querySelector(".splash-not");
+        if (n) n.textContent = "Beklenenden uzun sürdü.";
+      }, 10000);
+    })();
+  </script>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

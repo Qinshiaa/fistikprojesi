@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fıstık Bahçesi Takip</title>
+<style>
+body{margin:0;font-family:Arial;background:#f4f7f2;color:#202820}header{background:#2f6b3b;color:white;padding:16px;text-align:center}
+nav{display:flex;gap:8px;overflow:auto;padding:10px;background:white;position:sticky;top:0}
+button{border:0;border-radius:10px;padding:10px 13px;cursor:pointer}nav button{background:#e9f0e8}.primary{background:#2f6b3b;color:#fff}
+main{max-width:1050px;margin:auto;padding:12px}.panel{background:#fff;border-radius:14px;padding:15px;margin-bottom:14px;box-shadow:0 2px 8px #0001}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.card{background:#eef5ec;padding:15px;border-radius:12px}
+.card strong{display:block;font-size:25px;margin:5px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+label{display:block;font-weight:bold;margin:9px 0 4px}input,select,textarea{width:100%;padding:9px;border:1px solid #ccd5c9;border-radius:8px;box-sizing:border-box}
+textarea{min-height:80px}.treegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px}.tree{background:#edf5eb;border:1px solid #d5e3d2;text-align:left}
+.tree small{display:block;font-size:9px;opacity:.7}.muted{color:#687268}.photo{max-width:140px;max-height:140px;border-radius:9px;margin:5px}
+
+.mapwrap{position:relative;padding:38px 42px;overflow:auto}
+.mapgrid{min-width:760px}
+.colheads{display:grid;gap:1px;margin-left:65px}
+.colheads span{font-size:10px;text-align:center;padding:4px;background:#eef4ec}
+.maprow{display:grid;grid-template-columns:65px repeat(23,1fr);gap:1px}
+.rowlabel{font-size:10px;padding:9px 3px;text-align:right;background:#f0f4ef;white-space:nowrap}
+.treecell,.emptycell{min-width:22px;min-height:31px;border:1px solid #d8e2d6;border-radius:3px;box-sizing:border-box}
+.treecell{background:#edf7ea;cursor:pointer;font-size:17px;line-height:20px;position:relative}
+.treecell:hover{outline:2px solid #4c8b42;transform:scale(1.08);z-index:2}
+.treecell small{position:absolute;right:1px;bottom:0;font-size:7px;color:#567}
+.emptycell{background:#fafafa}
+.east,.west,.north,.south{position:absolute;font-weight:bold;color:#1e63b6;font-size:13px}
+.east{right:2px;top:50%;transform:translateY(-50%) rotate(90deg)}
+.west{left:2px;top:50%;transform:translateY(-50%) rotate(-90deg)}
+.north{top:8px;left:50%;transform:translateX(-50%)}
+.south{bottom:8px;left:50%;transform:translateX(-50%)}
+@media(max-width:700px){.mapwrap{padding-left:28px;padding-right:28px}.mapgrid{min-width:650px}}
+
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fafafa;font-size:12px}
+.legend span{display:flex;align-items:center;gap:4px}
+.legendbox{display:inline-block;width:14px;height:14px;border:1px solid #aaa;border-radius:3px}
+.legendbox.healthy{background:#dff2df}.legendbox.weak{background:#fff1b8}.legendbox.sick{background:#ffd0d0}
+.legendbox.drying{background:#ffd8a8}.legendbox.dry{background:#bdbdbd}.legendbox.unregistered{background:#edf7ea}
+.treecell.status-saglikli{background:#dff2df}
+.treecell.status-zayif{background:#fff1b8}
+.treecell.status-hastalikli{background:#ffd0d0}
+.treecell.status-kuruma-basladi{background:#ffd8a8}
+.treecell.status-kurudu{background:#bdbdbd}
+.treecell.status-sokuldu{background:#d9d9d9;opacity:.55}
+.treecell.status-kayitsiz{background:#edf7ea}
+
+.quickpanel{margin:12px 0;padding:12px;border:1px solid #d7e4d3;border-radius:10px;background:#f7fbf5}
+.quickgrid{display:grid;grid-template-columns:repeat(3,minmax(110px,1fr));gap:6px;margin-bottom:10px}
+.quickgrid button{padding:9px 5px;border:1px solid #ccd8ca;border-radius:7px;background:#fff;cursor:pointer}
+.quickgrid button:hover{background:#eef7eb}
+@media(max-width:600px){.quickgrid{grid-template-columns:repeat(2,1fr)}}
+
+.maproad{margin-left:65px;text-align:center;font-weight:bold;letter-spacing:3px;color:#8a6d3b;background:#f5ead2;border-top:2px dashed #b99b63;border-bottom:2px dashed #b99b63;padding:4px;margin-top:3px;margin-bottom:3px}
+
+.quick-gender{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 12px;padding:8px;border-radius:8px;background:#fff;border:1px solid #ddd}
+.quick-gender button{padding:7px 10px;border:1px solid #ccd8ca;border-radius:7px;background:#fff;cursor:pointer}
+.treegender{margin:8px 0;padding:9px 12px;border-radius:8px;background:#f4f8ff;border:1px solid #d9e3f2}
+
+.gender-report-panel{margin:12px 0;padding:14px;border:1px solid #d9e3f2;border-radius:10px;background:#f8fbff}
+.gender-report-panel button{margin:4px;padding:8px 12px;border:1px solid #cbd7e5;border-radius:7px;background:#fff;cursor:pointer}
+.report-summary{margin:10px 0;padding:8px;background:#eef5ff;border-radius:7px}
+.tablewrap{overflow:auto;max-height:420px}
+.reporttable{width:100%;border-collapse:collapse;background:#fff}
+.reporttable th,.reporttable td{padding:7px 8px;border-bottom:1px solid #e5e5e5;text-align:left;white-space:nowrap}
+.reporttable th{font-weight:700}
+
+.tree-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.tree-actions .secondary{padding:10px 14px;border:1px solid #b8cbbd;border-radius:8px;background:#fff;cursor:pointer}
+
+.gender-mark{position:absolute;right:2px;top:1px;font-size:11px;line-height:1}
+.treecell{position:relative}
+.gender-male{box-shadow:inset 0 0 0 2px #4a86e8}
+.gender-female{box-shadow:inset 0 0 0 2px #e67e9f}
+.genderlegend{font-weight:700;padding:3px 7px;border-radius:6px;border:1px solid #e67e9f}
+.genderlegend.male{border-color:#4a86e8}
+
+.tree-card-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:9999;overflow:auto;padding:18px}
+.tree-card{max-width:1450px;margin:0 auto;background:#fff;border-radius:18px;box-shadow:0 20px 70px rgba(0,0,0,.35);padding:0 22px 18px;color:#17351e}
+.tree-card-head{height:58px;border-bottom:1px solid #e7ece7;display:flex;align-items:center;justify-content:space-between;font-size:17px}
+.tree-head-actions{display:flex;gap:8px}.tree-head-actions button{border:1px solid #dce5dc;background:#fff;border-radius:9px;padding:8px 13px;cursor:pointer}.tree-head-actions .close-btn{font-size:20px}
+.tree-title-row{display:grid;grid-template-columns:115px 1fr 210px;gap:18px;align-items:center;padding:18px 0}
+.tree-photo-badge{width:105px;height:85px;border-radius:12px;overflow:hidden;background:#eef5ee;display:flex;align-items:center;justify-content:center}.tree-photo-badge img{width:100%;height:100%;object-fit:cover}.tree-placeholder{font-size:54px}
+.tree-title-main h1{font-size:38px;margin:0 0 10px;color:#0b4f1b}.crumbs{display:flex;gap:10px;align-items:center}.crumbs span{background:#eef6ef;border-radius:8px;padding:6px 10px}
+.tree-last{display:flex;flex-direction:column;gap:7px;text-align:right}.tree-last span{color:#718073;font-size:12px}.tree-last b{font-size:15px}
+.tree-card-grid{display:grid;grid-template-columns:260px 1fr 300px;gap:14px;align-items:start}
+.info-box,.section-box{border:1px solid #e1e8e1;border-radius:12px;background:#fff;padding:14px;margin-bottom:14px}.info-box h3,.section-box h3{margin:0 0 12px;font-size:15px;color:#245e2d}.info-line{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eef1ee;font-size:13px}.info-line:last-child{border-bottom:0}.info-line b{color:#405043}
+.quick-note-box textarea{width:100%;height:110px;resize:vertical;border:1px solid #dce5dc;border-radius:9px;padding:10px;box-sizing:border-box}.char-count{text-align:right;font-size:11px;color:#879388;margin-top:3px}
+.save-stack{display:flex;flex-direction:column;gap:8px}.save-main,.detail-main,.cancel-main{width:100%;border-radius:9px;padding:11px;border:1px solid #d6e0d6;background:#fff;cursor:pointer;font-weight:700}.save-main{background:#0b6b2a;color:#fff;border-color:#0b6b2a}.detail-main{color:#1450a0;background:#f4f8ff}.cancel-main{color:#9c2222;background:#fff}
+.section-box h3 small{font-weight:400;color:#829082}.option-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.status-options{grid-template-columns:repeat(5,1fr)}.product-options{grid-template-columns:repeat(5,1fr)}
+.option-row button{min-height:78px;border:1px solid #e0e7e0;background:#fff;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}.option-row button span{font-size:25px}.option-row button.selected{border:2px solid #2b8a3e;background:#f4fbf5;box-shadow:0 0 0 2px #e7f5e9}.gender-options button.selected span{color:#df5b63}.gender-options button.selected.male span{color:#4285df}.gender-options button.selected.unknown span{color:#777}
+.photo-box .main-tree-photo{width:100%;height:220px;object-fit:cover;border-radius:10px;display:block}.photo-empty{height:220px;border-radius:10px;background:#f1f6f1;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:50px}.photo-empty small{font-size:12px;color:#778477}.photo-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.photo-buttons button{border:1px solid #cbdccf;background:#fff;border-radius:8px;padding:8px;cursor:pointer}
+.score-line{display:flex;justify-content:space-between;padding-top:12px}.quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.quick-actions button{padding:10px;border:1px solid #dce5dc;border-radius:8px;background:#fff;cursor:pointer}
+.history-section{margin-bottom:0}.history-table{border:1px solid #e2e8e2;border-radius:8px;overflow:auto}.history-head,.history-row{display:grid;grid-template-columns:85px 90px 75px 65px 90px 65px 1fr;min-width:610px}.history-head{font-weight:700;background:#f5f8f5}.history-head span,.history-row span{padding:7px;border-right:1px solid #edf0ed;font-size:11px}.history-row{border-top:1px solid #edf0ed}.empty-history{padding:18px;text-align:center;color:#7d887e}
+.health-card-section{border:1px solid #e1e8e1;border-radius:12px;padding:14px;margin-top:14px}.health-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.health-card-section label{display:block;font-size:12px;font-weight:700;margin:8px 0 4px}.health-card-section input,.health-card-section select,.health-card-section textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid #d9e2d9;border-radius:8px}.health-card-section textarea{min-height:80px}.small-save{width:auto;margin-top:10px;padding:9px 18px}
+.tree-bottom-nav{display:grid;grid-template-columns:180px 1fr 180px;gap:10px;align-items:center;margin-top:14px}.tree-bottom-nav>button{min-height:55px;border:1px solid #dce5dc;border-radius:9px;background:#fff;cursor:pointer}.tree-bottom-nav .save-main{color:#fff}
+@media(max-width:1050px){.tree-card-grid{grid-template-columns:1fr}.tree-title-row{grid-template-columns:85px 1fr}.tree-last{display:none}.status-options{grid-template-columns:repeat(3,1fr)}}
+
+.editable-info .info-edit{display:grid;grid-template-columns:115px 1fr;gap:8px;align-items:center;padding:6px 0}
+.editable-info .info-edit label{font-size:12px;font-weight:700;color:#405043}
+.editable-info .info-edit input{width:100%;box-sizing:border-box;border:1px solid #cfdacf;border-radius:7px;padding:7px 8px;background:#fbfdfb;font-size:13px}
+.editable-info .info-edit input:focus{outline:none;border-color:#2b8a3e;box-shadow:0 0 0 2px #e3f2e5}
+</style></head><body>
+<header><h2>🌳 Fıstık Bahçesi Takip</h2><small>İlk çalışma sürümü</small></header>
+<nav>
+<button onclick="home()">🏠 Ana Menü</button><button onclick="gardens()">🌳 Bahçeler</button>
+<button onclick="activity()">📋 Faaliyet</button><button onclick="reports()">📊 Raporlar</button>
+</nav><main id="app"></main>
+<script>
+const G={B1:{n:"Bahçe 1",trees:413,rows:25},B2:{n:"Bahçe 2",trees:233,rows:16}};
+let db=JSON.parse(localStorage.getItem("fistikDB")||'{"trees":{},"activities":[]}');
+const save=()=>localStorage.setItem("fistikDB",JSON.stringify(db));
+const app=document.getElementById("app");
+function home(){app.innerHTML='<div class="panel"><h2>🌳 Fıstık Bahçesi Takip</h2><p>İlk prototip hazır. Bahçe, ağaç kartı, fotoğraf, faaliyet ve temel rapor yapısı bulunuyor.</p></div><div class="cards">'+Object.entries(G).map(([k,g])=>`<div class="card"><b>${g.n}</b><strong>${g.trees}</strong>ağaç · ${g.rows} sıra<br><br><button class="primary" onclick="garden('${k}')">Bahçeyi Aç</button></div>`).join("")+'</div>'}
+function gardens(){app.innerHTML='<div class="panel"><h2>🌳 Bahçeler</h2><div class="cards">'+Object.entries(G).map(([k,g])=>`<div class="card"><b>${g.n}</b><p>${g.rows} sıra · ${g.trees} ağaç</p><button class="primary" onclick="garden('${k}')">Aç</button></div>`).join("")+'</div></div>'}
+function garden(id){
+ let g=G[id], isB1=id==="B1";
+ let cols=isB1?23:16, rows=isB1?25:16;
+ let rowCounts=isB1?[23,23,22,22,21,21,20,19,19,18,18,17,17,17,15,14,14,14,13,13,12,11,11,10,9]:[16,16,16,16,10,2,16,16,16,16,16,16,16,15,15,15];
+ let dir=isB1?{top:"DOĞU",bottom:"BATI",left:"KUZEY",right:"GÜNEY"}:{top:"KUZEY",bottom:"GÜNEY",left:"BATI",right:"DOĞU"};
+ let stored=Object.entries(db.trees).filter(([c])=>c.startsWith(id+"-"));
+ let storedMap={}; stored.forEach(([c,t])=>storedMap[c]=t);
+ let mapRows="";
+ for(let r=1;r<=rows;r++){
+   if(!isB1 && r===6) mapRows+=`<div class="maproad">YOL</div>`;
+   mapRows+=`<div class="maprow" style="grid-template-columns:65px repeat(${cols},1fr)"><div class="rowlabel">${r}. Sıra</div>`;
+   for(let a=1;a<=cols;a++){
+      let code=`${id}-S${String(r).padStart(2,"0")}-A${String(a).padStart(2,"0")}`;
+      let hasTree;
+      if(isB1){
+        hasTree = a <= Math.min(rowCounts[r-1]||0,cols);
+      }else{
+        const starts=[1,1,1,1,7,1,1,1,1,1,1,1,1,1,1,1];
+        hasTree = a >= starts[r-1] && a <= starts[r-1] + (rowCounts[r-1]||0) - 1;
+      }
+      let statusClass = "";
+      if(hasTree){
+        let treeData = storedMap[code]||{};
+        let st = treeData.status || "Kayıtsız";
+        let gender = treeData.gender || "Belirlenmedi";
+        statusClass = " status-" + st.toLowerCase()
+          .replaceAll("ş","s").replaceAll("ı","i").replaceAll("ğ","g")
+          .replaceAll("ü","u").replaceAll("ö","o").replaceAll("ç","c")
+          .replaceAll(" ","-");
+        let genderClass = gender==="Erkek" ? " gender-male" : (gender==="Dişi" ? " gender-female" : "");
+        let genderMark = gender==="Erkek" ? "♂" : (gender==="Dişi" ? "♀" : "");
+        mapRows += `<button class="treecell${statusClass}${genderClass}" title="${code} — ${st} — ${gender}" onclick="tree('${code}')">🌳<small>${a}</small>${genderMark?`<b class="gender-mark">${genderMark}</b>`:""}</button>`;
+      } else {
+        mapRows += `<div class="emptycell"></div>`;
+      }
+   }
+   mapRows+="</div>";
+ }
+ app.innerHTML=`<div class="panel">
+   <button onclick="gardens()">← Bahçeler</button>
+   <h2>🗺️ ${g.n} — Ağaç Haritası</h2>
+   <p><b>Üst: ${dir.top}</b> · <b>Alt: ${dir.bottom}</b> · <b>Sol: ${dir.left}</b> · <b>Sağ: ${dir.right}</b><br><b>Sütunlar: 1 → 16, BATI → DOĞU</b></p>
+   <div class="cards"><div class="card">Toplam Sıra<strong>${rows}</strong></div><div class="card">Toplam Ağaç<strong>${g.trees}</strong></div><div class="card">Kayıtlı Ağaç<strong>${stored.length}</strong></div></div>
+ </div>
+ <div class="panel"><div class="mapwrap">
+   <div class="east">${dir.right}</div><div class="west">${dir.left}</div>
+   <div class="north">${dir.top}</div><div class="south">${dir.bottom}</div>
+   <div class="mapgrid">
+     <div class="colheads" style="grid-template-columns:repeat(${cols},1fr)">${Array.from({length:cols},(_,i)=>`<span>${i+1}. Ağaç</span>`).join("")}</div>
+     ${mapRows}
+   </div>
+ </div><div class="legend">
+ <b>Harita açıklaması:</b>
+ <span><i class="legendbox healthy"></i> Sağlıklı</span>
+ <span><i class="legendbox weak"></i> Zayıf</span>
+ <span><i class="legendbox sick"></i> Hastalıklı</span>
+ <span><i class="legendbox drying"></i> Kuruma başladı</span>
+ <span><i class="legendbox dry"></i> Kurudu</span>
+ <span><i class="legendbox unregistered"></i> Kayıtsız</span>
+ <span class="genderlegend">♀ Dişi</span>
+ <span class="genderlegend male">♂ Erkek</span>
+ </div>
+ <p class="muted">🌳 Ağaca tıklayarak Ağaç Kartı'nı açabilirsiniz.</p></div>`;
+}
+function quickSet(code, field, value){
+ let old=db.trees[code]||{photos:[],history:[],health:[]};
+ if(field==="status") old.status=value;
+ if(field==="grafted") old.grafted=value;
+ if(field==="product") old.product=value;
+ if(field==="gender") old.gender=value;
+ let history=[...(old.history||[])];
+ history.push({
+   date:new Date().toLocaleDateString("tr-TR"),
+   status:old.status||"Sağlıklı",
+   grafted:old.grafted||"Aşısız",
+   product:old.product||"Ürün yok",
+   gender:old.gender||"Belirlenmedi",
+   harvestKg:old.harvestKg||"",
+   notes:"Hızlı güncelleme: "+field+" = "+value
+ });
+ old.history=history;
+ db.trees[code]=old;
+ save();
+ tree(code);
+}
+function quickSave(code){
+ let old=db.trees[code]||{photos:[],history:[],health:[]};
+ let note=quickNote.value||"";
+ let f=quickPhoto.files[0];
+ let done=photo=>{
+   if(photo) old.photos=[...(old.photos||[]),photo];
+   if(note) old.notes=note;
+   let history=[...(old.history||[])];
+   history.push({
+     date:new Date().toLocaleDateString("tr-TR"),
+     status:old.status||"Sağlıklı",
+     grafted:old.grafted||"Aşısız",
+     gender:old.gender||"Belirlenmedi",
+     product:old.product||"Ürün yok",
+     harvestKg:old.harvestKg||"",
+     notes:note||"Hızlı kayıt"
+   });
+   old.history=history;
+   db.trees[code]=old;
+   save();
+   alert("Hızlı kayıt kaydedildi.");
+   tree(code);
+ };
+ if(f){let r=new FileReader();r.onload=()=>done(r.result);r.readAsDataURL(f)}else done("");
+}
+
+
+function showGenderReport(gender){
+  let rows=[];
+  Object.keys(db.trees||{}).forEach(code=>{
+    let t=db.trees[code]||{};
+    let g=t.gender||"Belirlenmedi";
+    if(gender==="Tümü" || g===gender){
+      let bahce=code.startsWith("B1-")?"Bahçe 1":code.startsWith("B2-")?"Bahçe 2":"";
+      rows.push({code, bahce, gender:g, status:t.status||"Kayıtsız", product:t.product||"Ürün yok"});
+    }
+  });
+  rows.sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true}));
+  let el=document.getElementById("genderReportResult");
+  if(!el)return;
+  let htmlOut=`<div class="report-summary">Toplam: <b>${rows.length}</b> ağaç</div>`;
+  if(!rows.length){el.innerHTML=htmlOut+"<p>Kayıt bulunamadı.</p>";return;}
+  htmlOut+=`<div class="tablewrap"><table class="reporttable">
+   <thead><tr><th>Bahçe</th><th>Ağaç</th><th>Cinsiyet</th><th>Durum</th><th>Ürün</th></tr></thead><tbody>`;
+  rows.forEach(x=>{
+    htmlOut+=`<tr><td>${x.bahce}</td><td>${x.code}</td><td>${x.gender}</td><td>${x.status}</td><td>${x.product}</td></tr>`;
+  });
+  htmlOut+="</tbody></table></div>";
+  el.innerHTML=htmlOut;
+}
+function raporCinsiyet(gender){
+  let arr=[];
+  Object.keys(db.trees||{}).forEach(code=>{
+    let t=db.trees[code]||{};
+    if((t.gender||"Belirlenmedi")===gender) arr.push({
+      code:code, gender:t.gender||"Belirlenmedi",
+      status:t.status||"Kayıtsız", product:t.product||"Ürün yok"
+    });
+  });
+  return arr;
+}
+function tree(code){
+ let t=db.trees[code]||{history:[],photos:[],health:[]};
+ let parts=code.split("-");
+ let bahce=code.startsWith("B1-")?"Bahçe 1":"Bahçe 2";
+ let sira=(parts[1]||"S00").replace("S","");
+ let agac=(parts[2]||"A00").replace("A","");
+ let gender=t.gender||"Belirlenmedi";
+ let status=t.status||"Sağlıklı";
+ let grafted=t.grafted||"Aşısız";
+ let product=t.product||"Ürün yok";
+ let last=(t.history&&t.history.length)?t.history[t.history.length-1]:null;
+ let lastDate=last?last.date:"Henüz güncellenmedi";
+ let prevCode="", nextCode="";
+ let codes=[];
+ Object.keys(db.trees||{}).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).forEach(c=>codes.push(c));
+ let idx=codes.indexOf(code);
+ if(idx>0) prevCode=codes[idx-1];
+ if(idx>=0&&idx<codes.length-1) nextCode=codes[idx+1];
+
+ app.innerHTML=`
+ <div class="tree-card-overlay">
+  <div class="tree-card">
+   <div class="tree-card-head">
+    <div><b>AĞAÇ KARTI – HIZLI GÜNCELLEME</b></div>
+    <div class="tree-head-actions">
+      <button onclick="alert('Yazdırma için tarayıcının yazdırma penceresi açılacak.');window.print()">🖨 Yazdır</button>
+      <button class="close-btn" onclick="garden('${code.slice(0,2)}')">✕</button>
+    </div>
+   </div>
+
+   <div class="tree-title-row">
+     <div class="tree-photo-badge">
+       ${t.photos&&t.photos.length?`<img src="${t.photos[t.photos.length-1]}" alt="Ağaç fotoğrafı">`:`<div class="tree-placeholder">🌳</div>`}
+     </div>
+     <div class="tree-title-main">
+       <h1>${code}</h1>
+       <div class="crumbs"><span>${bahce}</span><span>›</span><span>${sira}. Sıra</span><span>›</span><span>${agac}. Ağaç</span></div>
+     </div>
+     <div class="tree-last"><span>📅 Son Güncelleme</span><b>${lastDate}</b></div>
+   </div>
+
+   <div class="tree-card-grid">
+    <div class="tree-left-col">
+      <div class="info-box editable-info">
+       <div class="info-line"><b>Bahçe</b><span>${bahce}</span></div>
+       <div class="info-line"><b>Sıra</b><span>${sira}</span></div>
+       <div class="info-line"><b>Ağaç No</b><span>${agac}</span></div>
+       <div class="info-line"><b>Etiket / Kod</b><span>${code}</span></div>
+       <div class="info-edit"><label>Dikim Yılı</label><input id="plantYear" value="${t.plantYear||""}" placeholder="Örn. 2026"></div>
+       <div class="info-edit"><label>Anaç</label><input id="rs" value="${t.rootstock||"Platinum"}" placeholder="Örn. Platinum"></div>
+       <div class="info-edit"><label>Aşı Çeşidi</label><input id="va" value="${t.variety||""}" placeholder="Örn. Kerman"></div>
+       <div class="info-edit"><label>Dikim Mesafesi</label><input id="spacing" value="${t.spacing||"7 × 6 m"}" placeholder="Örn. 7 × 6 m"></div>
+      </div>
+
+      <div class="info-box quick-note-box">
+       <h3>📝 HIZLI NOT</h3>
+       <textarea id="no" maxlength="250">${t.notes||""}</textarea>
+       <div class="char-count">${(t.notes||"").length} / 250</div>
+      </div>
+
+      <div class="save-stack">
+       <button class="save-main" onclick="saveTree('${code}')">💾 HIZLI KAYDET<br><small>(Durum, Aşı, Ürün, Not, Fotoğraf)</small></button>
+       <button class="detail-main" onclick="document.getElementById('healthSection').scrollIntoView({behavior:'smooth'})">↗ DETAYLI KARTI AÇ<br><small>(Hastalık / Kuruma Kayıtları)</small></button>
+       <button class="cancel-main" onclick="garden('${code.slice(0,2)}')">🗺️ HARİTAYA DÖN</button>
+      </div>
+    </div>
+
+    <div class="tree-mid-col">
+      <div class="section-box">
+       <h3>⚥ CİNSİYET</h3>
+       <div class="option-row gender-options">
+        <button class="${gender==="Dişi"?"selected":""}" onclick="quickSet('${code}','gender','Dişi');tree('${code}')"><span>♀</span><b>Dişi</b></button>
+        <button class="${gender==="Erkek"?"selected male":""}" onclick="quickSet('${code}','gender','Erkek');tree('${code}')"><span>♂</span><b>Erkek</b></button>
+        <button class="${gender==="Belirlenmedi"?"selected unknown":""}" onclick="quickSet('${code}','gender','Belirlenmedi');tree('${code}')"><span>?</span><b>Belirlenmedi</b></button>
+       </div>
+      </div>
+
+      <div class="section-box">
+       <h3>⚡ HIZLI DURUM <small>(Tek dokunuşla güncelle)</small></h3>
+       <div class="option-row status-options">
+        ${[
+          ["Sağlıklı","🌳"],["Zayıf","🌳"],["Hastalıklı","🌳"],["Kuruma Başladı","🌳"],["Kurudu","🌳"]
+        ].map(x=>`<button class="${status===x[0]?"selected":""}" onclick="quickSet('${code}','status','${x[0]}');tree('${code}')"><span>${x[1]}</span><b>${x[0]}</b></button>`).join("")}
+       </div>
+      </div>
+
+      <div class="section-box">
+       <h3>🌱 AŞI DURUMU</h3>
+       <div class="option-row">
+        ${["Aşılı","Aşısız","Yeni Aşılandı"].map(x=>`<button class="${grafted===x?"selected":""}" onclick="quickSet('${code}','grafted','${x}');tree('${code}')"><span>${x==="Aşılı"?"✓":x==="Aşısız"?"✕":"↗"}</span><b>${x}</b></button>`).join("")}
+       </div>
+      </div>
+
+      <div class="section-box">
+       <h3>🌿 ÜRÜN DURUMU <small>(Hasat Potansiyeli)</small></h3>
+       <div class="option-row product-options">
+        ${["Ürün yok","Az","Orta","İyi","Çok iyi"].map((x,i)=>`<button class="${product===x?"selected":""}" onclick="quickSet('${code}','product','${x}');tree('${code}')"><span>${["○","🌿","🌿","🌿","🌿"][i]}</span><b>${x}</b></button>`).join("")}
+       </div>
+      </div>
+
+      <div class="section-box history-section">
+       <h3>📅 AĞAÇ GEÇMİŞİ</h3>
+       <div class="history-table">
+        <div class="history-head"><span>Tarih</span><span>İşlem / Durum</span><span>Cinsiyet</span><span>Aşı</span><span>Sağlık</span><span>Ürün</span><span>Not</span></div>
+        ${(t.history||[]).slice().reverse().slice(0,6).map(h=>`
+          <div class="history-row">
+           <span>${h.date||"-"}</span><span>Güncelleme</span><span>${h.gender||"Belirlenmedi"}</span><span>${h.grafted||"-"}</span><span>${h.status||"-"}</span><span>${h.product||"-"}</span><span>${h.notes||"-"}</span>
+          </div>`).join("") || `<div class="empty-history">Henüz geçmiş kaydı yok.</div>`}
+       </div>
+      </div>
+    </div>
+
+    <div class="tree-right-col">
+      <div class="section-box photo-box">
+       <h3>📷 FOTOĞRAF</h3>
+       ${t.photos&&t.photos.length?`<img class="main-tree-photo" src="${t.photos[t.photos.length-1]}">`:`<div class="photo-empty">🌳<br><small>Henüz fotoğraf yok</small></div>`}
+       <div class="photo-buttons">
+        <input id="ph" type="file" accept="image/*" capture="environment" hidden>
+        <button onclick="ph.click()">📷 Kamera ile Çek</button>
+        <button onclick="ph.click()">🖼 Galeriden Seç</button>
+       </div>
+      </div>
+
+      <div class="info-box editable-info">
+       <h3>📐 EK BİLGİLER</h3>
+       <div class="info-edit"><label>Boy (m)</label><input id="height" type="number" step="0.01" value="${t.height||""}" placeholder="Örn. 2.30"></div>
+       <div class="info-edit"><label>Gövde Çapı (cm)</label><input id="trunk" type="number" step="0.1" value="${t.trunk||""}" placeholder="Örn. 3.8"></div>
+       <div class="info-edit"><label>Taç Genişliği (m)</label><input id="crown" type="number" step="0.01" value="${t.crown||""}" placeholder="Örn. 1.90"></div>
+       <div class="info-line"><b>Konum</b><span>${sira}. Sıra – ${agac}. Ağaç</span></div>
+       <div class="info-edit"><label>GPS Konumu</label><input id="gps" value="${t.gps||""}" placeholder="Örn. 37.123456, 37.123456"></div>
+       <div class="info-edit"><label>Durum Puanı</label><input id="score" type="number" min="0" max="100" value="${t.score||""}" placeholder="0 - 100"></div>
+      </div>
+
+      <div class="section-box">
+       <h3>⚡ HIZLI İŞLEMLER</h3>
+       <div class="quick-actions">
+        <button onclick="document.getElementById('healthSection').scrollIntoView({behavior:'smooth'})">＋ Faaliyet Ekle</button>
+        <button onclick="document.getElementById('no').focus()">💬 Not Ekle</button>
+        <button onclick="alert('Hatırlatma özelliğini sonraki aşamada ekleyebiliriz.')">🔔 Hatırlatma Ekle</button>
+        <button onclick="alert('Ağaç favorilere eklendi.')">☆ Ağacı Favorilere Ekle</button>
+       </div>
+      </div>
+    </div>
+   </div>
+
+   <div id="healthSection" class="health-card-section">
+    <h3>🐛 HASTALIK / ⚠️ KURUMA KAYDI</h3>
+    <div class="health-grid">
+     <div><label>Kayıt türü</label><select id="healthType"><option>Hastalık</option><option>Kuruma</option></select></div>
+     <div><label>Durum</label><select id="healthStatus"><option>Belirti görüldü</option><option>Hafif</option><option>Orta</option><option>Şiddetli</option><option>Kuruma başladı</option><option>İlerliyor</option><option>Tamamen kurudu</option><option>İyileşti</option></select></div>
+     <div><label>Belirti / neden</label><input id="healthReason" placeholder="Örn. yaprak sararması"></div>
+     <div><label>Yapılan müdahale</label><input id="healthAction" placeholder="Örn. ilaçlama yapıldı"></div>
+    </div>
+    <label>📷 Hastalık / kuruma fotoğrafı</label><input id="healthPhoto" type="file" accept="image/*" capture="environment"><br>
+    <label>Not</label><textarea id="healthNote" placeholder="Gözlem ve açıklama"></textarea>
+    <button class="save-main small-save" onclick="addHealthRecord('${code}')">Kaydı Ekle</button>
+    <div id="healthList">${healthHtml(t.health||[])}</div>
+   </div>
+
+   <div class="tree-bottom-nav">
+    <button ${prevCode?`onclick="tree('${prevCode}')"`:"disabled"}>← Önceki Ağaç<br><b>${prevCode||"-"}</b></button>
+    <button class="save-main" onclick="saveTree('${code}')">💾 KAYDET VE HARİTAYA DÖN</button>
+    <button ${nextCode?`onclick="tree('${nextCode}')"`:"disabled"}>Sonraki Ağaç →<br><b>${nextCode||"-"}</b></button>
+   </div>
+  </div>
+ </div>`;
+
+ let st=document.getElementById("st"), gr=document.getElementById("gr"), pr=document.getElementById("pr");
+ if(st)st.value=t.status||"Sağlıklı"; if(gr)gr.value=t.grafted||"Aşısız"; if(pr)pr.value=t.product||"Ürün yok";
+}
+function historyHtml(history){
+ if(!history.length) return '<p class="muted">Henüz geçmiş kaydı yok.</p>';
+ return history.slice().reverse().map((h,i)=>`<div class="panel" style="margin:7px 0;padding:10px">
+ <b>${h.date}</b><br>
+ Durum: ${h.status}<br>
+ Aşı: ${h.grafted}<br>
+ Ürün: ${h.product}${h.harvestKg!==""&&h.harvestKg!=null?` · Hasat: ${h.harvestKg} kg`:""}
+ ${h.notes?`<br>Not: ${h.notes}`:""}
+ </div>`).join("");
+}
+function healthHtml(list){
+ if(!list.length) return '<p class="muted">Henüz hastalık/kuruma kaydı yok.</p>';
+ return list.slice().reverse().map(h=>`<div class="panel" style="margin:7px 0;padding:10px">
+ <b>${h.date}</b> · ${h.type}<br>
+ Durum: ${h.status}<br>
+ Belirti/Neden: ${h.reason||"-"}<br>
+ Müdahale: ${h.action||"-"}<br>
+ ${h.note?`Not: ${h.note}<br>`:""}
+ ${h.photo?`<img class="photo" src="${h.photo}">`:""}
+ </div>`).join("");
+}
+function addHealthRecord(code){
+ let old=db.trees[code]||{photos:[],history:[],health:[]};
+ let f=healthPhoto.files[0];
+ let done=photo=>{
+   let health=[...(old.health||[])];
+   health.push({
+     date:new Date().toLocaleDateString("tr-TR"),
+     type:healthType.value,
+     status:healthStatus.value,
+     reason:healthReason.value,
+     action:healthAction.value,
+     note:healthNote.value,
+     photo:photo||""
+   });
+   db.trees[code]={...old,health};
+   // Current status is updated automatically for the report.
+   if(healthType.value==="Hastalık"){
+      db.trees[code].status = healthStatus.value==="İyileşti" ? "Sağlıklı" : "Hastalıklı";
+   }
+   if(healthType.value==="Kuruma"){
+      if(healthStatus.value==="Tamamen kurudu") db.trees[code].status="Kurudu";
+      else if(healthStatus.value==="Kuruma başladı" || healthStatus.value==="İlerliyor") db.trees[code].status="Kuruma Başladı";
+   }
+   save(); alert("Hastalık/kuruma kaydı eklendi."); tree(code);
+ };
+ if(f){let r=new FileReader();r.onload=()=>done(r.result);r.readAsDataURL(f)}else done("");
+}
+function saveTree(code){
+ let old=db.trees[code]||{photos:[],history:[],health:[]};
+ let f=document.getElementById("ph")?.files[0];
+ let val=id => document.getElementById(id)?.value ?? "";
+ let genderNow=old.gender||"Belirlenmedi";
+ let statusNow=old.status||"Sağlıklı";
+ let graftedNow=old.grafted||"Aşısız";
+ let productNow=old.product||"Ürün yok";
+ let notesNow=val("no");
+
+ let done=p=>{
+   let history=[...(old.history||[])];
+   history.push({
+     date:new Date().toLocaleString("tr-TR"),
+     status:statusNow,
+     grafted:graftedNow,
+     gender:genderNow,
+     product:productNow,
+     harvestKg:old.harvestKg||"",
+     notes:notesNow||"Detay bilgileri güncellendi."
+   });
+   db.trees[code]={
+     ...old,
+     status:statusNow,
+     grafted:graftedNow,
+     gender:genderNow,
+     product:productNow,
+     harvestKg:old.harvestKg||"",
+     plantYear:val("plantYear"),
+     rootstock:val("rs"),
+     variety:val("va"),
+     spacing:val("spacing"),
+     height:val("height"),
+     trunk:val("trunk"),
+     crown:val("crown"),
+     gps:val("gps"),
+     score:val("score"),
+     notes:notesNow,
+     photos:p,
+     history:history
+   };
+   save();
+   alert("Ağaç bilgileri kaydedildi.");
+   garden(code.slice(0,2));
+ };
+ if(f){
+   let r=new FileReader();
+   r.onload=()=>done([...(old.photos||[]),r.result]);
+   r.readAsDataURL(f);
+ }else{
+   done(old.photos||[]);
+ }
+}
+function activity(){app.innerHTML=`<div class="panel"><h2>📋 Yeni Bahçe Faaliyeti</h2><label>Bahçe</label><select id="ag"><option value="B1">Bahçe 1</option><option value="B2">Bahçe 2</option></select>
+<label>Faaliyet</label><select id="ac"><option>Sulama</option><option>Gübreleme</option><option>İlaçlama</option><option>Budama</option><option>Sürüm / Toprak İşleme</option><option>Ot Mücadelesi</option><option>Hasat</option><option>Aşılama</option><option>Diğer</option></select>
+<label>Uygulama alanı</label><select id="sc"><option>Tüm bahçe</option><option>Belirli sıralar</option><option>Belirli bölge</option><option>Seçilen ağaçlar</option></select>
+<label>Tarih</label><input id="dt" type="date" value="${new Date().toISOString().slice(0,10)}"><label>Detay</label><textarea id="de"></textarea><br><button class="primary" onclick="saveAct()">Faaliyeti Kaydet</button></div>`}
+function saveAct(){db.activities.push({garden:ag.value,type:ac.value,scope:sc.value,date:dt.value,detail:de.value});save();alert("Faaliyet kaydedildi.");activity()}
+function reports(){
+ let all=Object.entries(db.trees).map(([code,t])=>({code,...t}));
+ app.innerHTML=`<div class="panel"><h2>📊 Ağaç Raporları</h2>
+ <div class="grid">
+ <div><label>Bahçe</label><select id="rfGarden" onchange="filterReports()"><option value="ALL">Tüm Bahçeler</option><option value="B1">Bahçe 1</option><option value="B2">Bahçe 2</option></select></div>
+ <div><label>Durum</label><select id="rfStatus" onchange="filterReports()"><option value="ALL">Tümü</option><option>Sağlıklı</option><option>Zayıf</option><option>Hastalıklı</option><option>Kuruma Başladı</option><option>Kurudu</option><option>Söküldü</option></select></div>
+ <div><label>Aşılama</label><select id="rfGraft" onchange="filterReports()"><option value="ALL">Tümü</option><option>Aşılı</option><option>Aşısız</option><option>Yeni Aşılandı</option></select></div>
+ <div><label>Ürün</label><select id="rfProduct" onchange="filterReports()"><option value="ALL">Tümü</option><option>Ürün yok</option><option>Az</option><option>Orta</option><option>İyi</option><option>Çok iyi</option></select></div>
+ <div><label>🌳 Cinsiyet</label><select id="rfGender" onchange="filterReports()"><option value="ALL">Tümü</option><option value="Dişi">♀ Dişi</option><option value="Erkek">♂ Erkek</option><option value="Belirlenmedi">❓ Belirlenmedi</option></select></div>
+ </div>
+ </div>
+ <div id="reportSummary"></div><div id="reportList"></div>`;
+ filterReports();
+}
+function filterReports(){
+ let all=Object.entries(db.trees).map(([code,t])=>({code,...t}));
+ let g=rfGarden.value,s=rfStatus.value,gr=rfGraft.value,p=rfProduct.value,gd=rfGender.value;
+ let rows=all.filter(x=>(g==="ALL"||x.code.startsWith(g+"-"))&&(s==="ALL"||x.status===s)&&(gr==="ALL"||x.grafted===gr)&&(p==="ALL"||x.product===p)&&(gd==="ALL"||(x.gender||"Belirlenmedi")===gd));
+ let summary=`<div class="panel"><div class="cards">
+ <div class="card">Listelenen ağaç<strong>${rows.length}</strong></div>
+ <div class="card">Aşısız<strong>${rows.filter(x=>x.grafted==="Aşısız").length}</strong></div>
+ <div class="card">Hastalıklı<strong>${rows.filter(x=>x.status==="Hastalıklı").length}</strong></div>
+ <div class="card">Kuruma / Kurudu<strong>${rows.filter(x=>x.status==="Kuruma Başladı"||x.status==="Kurudu").length}</strong></div>
+ <div class="card">♀ Dişi<strong>${rows.filter(x=>(x.gender||"Belirlenmedi")==="Dişi").length}</strong></div>
+ <div class="card">♂ Erkek<strong>${rows.filter(x=>(x.gender||"Belirlenmedi")==="Erkek").length}</strong></div>
+ </div></div>`;
+ let list=rows.length?`<div class="panel"><h3>📋 Ağaç Listesi</h3>
+ <table><tr><th>Ağaç</th><th>Cinsiyet</th><th>Durum</th><th>Aşı</th><th>Ürün</th></tr>
+ ${rows.map(x=>`<tr><td><button onclick="tree('${x.code}')">${x.code}</button></td><td>${x.gender||"Belirlenmedi"}</td><td>${x.status||"-"}</td><td>${x.grafted||"-"}</td><td>${x.product||"Ürün yok"}</td></tr>`).join("")}</table></div>`
+ :`<div class="panel"><p class="muted">Bu filtrelere uyan kayıtlı ağaç bulunamadı.</p></div>`;
+ reportSummary.innerHTML=summary;reportList.innerHTML=list;
+}
+home();
+</script></body></html>

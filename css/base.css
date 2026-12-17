@@ -1,0 +1,1117 @@
+/* ==================================================================
+ * base.css — Tasarım tokenları, sıfırlama ve ortak bileşenler
+ * ------------------------------------------------------------------
+ * KURAL: Renkler, boşluklar, yuvarlaklıklar ve yazı boyutları
+ * YALNIZCA burada tanımlanır. Diğer CSS dosyaları ham renk kodu
+ * (#2f6b3b gibi) yazmaz, sadece buradaki değişkenleri kullanır.
+ * Böylece koyu tema tek yerden çalışır ve renk uyumu bozulmaz.
+ *
+ * TEMA KURALI:
+ *   - Açık tema :root içinde TAM olarak tanımlıdır.
+ *   - Koyu tema yalnızca token DEĞERLERİNİ değiştirir; hiçbir
+ *     bileşen kuralı tekrar yazılmaz.
+ *   - Üç durum vardır: sistem (etiketsiz), açık, koyu.
+ *
+ * SAHA KULLANIMI:
+ *   Uygulama tarlada, telefonla, çoğu zaman eldivenle kullanılıyor.
+ *   Bu yüzden dokunulabilir her hedef en az 44x44 px'dir.
+ * ================================================================ */
+
+/* ==================================================================
+ * 1) TOKENLAR — AÇIK TEMA (tam tanım)
+ * ================================================================ */
+:root {
+  color-scheme: light;
+
+  /* --- Yüzeyler --- */
+  --bg: #f2f6f0;
+  --surface: #ffffff;
+  --surface-2: #eef4ec;
+  --surface-3: #e2ebdf;
+
+  /* --- Yazı --- */
+  --text: #16251a;
+  --text-muted: #55665a;
+  --text-dim: #7d8d81;
+
+  /* --- Çizgiler --- */
+  --border: #d5e0d2;
+  --border-strong: #adc0a8;
+
+  /* --- Marka --- */
+  --brand: #2f6b3b;
+  --brand-dark: #1f4b28;
+  --brand-light: #4f9159;
+  --on-brand: #ffffff;
+
+  /* --- Durum renkleri (bildirim / uyarı) --- */
+  --ok: #1c7a33;
+  --warn: #9a6200;
+  --danger: #b32517;
+  --info: #17558f;
+
+  /* Tehlike düğmesinin üzerindeki yazı rengi */
+  --on-danger: #ffffff;
+
+  /* Pencere açıkken arkayı karartan katman */
+  --backdrop: rgba(8, 18, 10, .55);
+
+  /* --- Ağaç durumu renkleri (harita hücreleri) --- */
+  --st-healthy: #d5efd4;
+  --st-weak: #fbeeb2;
+  --st-sick: #fbcfcc;
+  --st-drying: #fbd9a6;
+  --st-dry: #c3c3c3;
+  --st-removed: #d8d8d8;
+  --st-none: #f4f8f2;
+
+  /* --- Cinsiyet --- */
+  --male: #3c72cc;
+  --female: #cf5f83;
+
+  /* --- Yuvarlaklık --- */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+
+  /* --- Gölgeler --- */
+  --shadow-1: 0 1px 3px rgba(16, 32, 20, .10), 0 1px 2px rgba(16, 32, 20, .06);
+  --shadow-2: 0 8px 28px rgba(16, 32, 20, .16), 0 2px 8px rgba(16, 32, 20, .08);
+
+  /* --- Boşluklar --- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* --- Yazı boyutları --- */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 24px;
+
+  /* --- Ek ölçüler --- */
+  --tap: 44px;                 /* en küçük dokunma hedefi */
+
+  /* Telefonda alt gezinme çubuğunun yüksekliği (shell.css .nav-item).
+     Ekranın altına yapışan başka çubuklar (ağaç kartı gezinmesi,
+     haritadaki toplu işlem çubuğu) bu kadar yukarıdan başlar ki
+     gezinme çubuğunun ARKASINDA kalıp dokunulamaz hâle gelmesinler. */
+  --nav-h: 60px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --gecis: 140ms ease;
+}
+
+/* ==================================================================
+ * 2) TOKENLAR — KOYU TEMA
+ *    Sadece değerler değişir; bileşen kuralları aynen kalır.
+ * ================================================================ */
+
+/* Sistem koyu tema (kullanıcı açıkça "açık tema" seçmediyse) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --bg: #10160f;
+    --surface: #18211a;
+    --surface-2: #1f2a20;
+    --surface-3: #283428;
+
+    --text: #e6efe4;
+    --text-muted: #a5b5a6;
+    --text-dim: #7d8d7e;
+
+    --border: #2d3b2e;
+    --border-strong: #465a47;
+
+    --brand: #58a562;
+    --brand-dark: #3d7a45;
+    --brand-light: #7cc285;
+    --on-brand: #0b1a0d;
+
+    --ok: #5cc072;
+    --warn: #e0a33c;
+    --danger: #ef6a5c;
+    --info: #62a6ea;
+
+    --on-danger: #1a0a08;
+    --backdrop: rgba(0, 0, 0, .66);
+
+    /* Koyu zeminde okunabilir kalması için koyulaştırılmış tonlar */
+    --st-healthy: #2a4a2c;
+    --st-weak: #574a1c;
+    --st-sick: #5c2b28;
+    --st-drying: #5c421f;
+    --st-dry: #454945;
+    --st-removed: #333633;
+    --st-none: #1c261d;
+
+    --male: #6b9ce8;
+    --female: #e089a6;
+
+    --shadow-1: 0 1px 3px rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .30);
+    --shadow-2: 0 10px 32px rgba(0, 0, 0, .55), 0 3px 10px rgba(0, 0, 0, .35);
+  }
+}
+
+/* Kullanıcı elle "koyu tema" seçtiyse — sistem ne derse desin */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #10160f;
+  --surface: #18211a;
+  --surface-2: #1f2a20;
+  --surface-3: #283428;
+
+  --text: #e6efe4;
+  --text-muted: #a5b5a6;
+  --text-dim: #7d8d7e;
+
+  --border: #2d3b2e;
+  --border-strong: #465a47;
+
+  --brand: #58a562;
+  --brand-dark: #3d7a45;
+  --brand-light: #7cc285;
+  --on-brand: #0b1a0d;
+
+  --ok: #5cc072;
+  --warn: #e0a33c;
+  --danger: #ef6a5c;
+  --info: #62a6ea;
+
+  --on-danger: #1a0a08;
+  --backdrop: rgba(0, 0, 0, .66);
+
+  --st-healthy: #2a4a2c;
+  --st-weak: #574a1c;
+  --st-sick: #5c2b28;
+  --st-drying: #5c421f;
+  --st-dry: #454945;
+  --st-removed: #333633;
+  --st-none: #1c261d;
+
+  --male: #6b9ce8;
+  --female: #e089a6;
+
+  --shadow-1: 0 1px 3px rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .30);
+  --shadow-2: 0 10px 32px rgba(0, 0, 0, .55), 0 3px 10px rgba(0, 0, 0, .35);
+}
+
+/* ==================================================================
+ * 3) SIFIRLAMA (RESET)
+ * ================================================================ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  /* iOS'ta girdi alanına dokununca sayfanın zıplamasını azaltır */
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--brand) 15%, transparent);
+}
+
+/* Pencere açıkken arka plan kaymasın */
+body.modal-acik { overflow: hidden; }
+
+h1, h2, h3, h4 {
+  margin: 0 0 var(--sp-3);
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--text);
+}
+h1 { font-size: var(--fs-xl); }
+h2 { font-size: var(--fs-lg); }
+h3 { font-size: var(--fs-md); }
+h4 { font-size: var(--fs-sm); }
+
+p { margin: 0 0 var(--sp-3); }
+p:last-child { margin-bottom: 0; }
+
+a { color: var(--brand); text-underline-offset: 2px; }
+a:hover { color: var(--brand-dark); }
+
+img, svg, video { max-width: 100%; height: auto; }
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: var(--sp-4) 0;
+}
+
+code, pre, kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .92em;
+}
+
+/* Klavye ile gezinenler için net odak halkası */
+:focus-visible {
+  outline: 3px solid var(--brand-light);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* Hareket azaltma tercihine saygı */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Yalnızca ekran okuyucular için */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ==================================================================
+ * 4) DÜĞMELER
+ * ================================================================ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+
+  /* Eldivenle dokunulabilsin */
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: var(--sp-2) var(--sp-4);
+
+  font-family: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  cursor: pointer;
+
+  transition: background var(--gecis), border-color var(--gecis),
+              color var(--gecis), transform var(--gecis);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.btn:hover:not(:disabled) { background: var(--surface-2); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--brand-dark);
+  border-color: var(--brand-dark);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--brand);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--border);
+}
+
+.btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--on-danger);
+}
+.btn-danger:hover:not(:disabled) { filter: brightness(.92); }
+
+/* Boyut değişkeleri */
+/* Küçük düğme = küçük YAZI, küçük dokunma hedefi DEĞİL.
+   Eldivenle çalışan kullanıcı için yükseklik 44px'in altına inmez. */
+.btn-sm { min-height: var(--tap); padding: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); }
+.btn-lg { min-height: 56px; padding: var(--sp-3) var(--sp-5); font-size: var(--fs-lg); }
+.btn-block { display: flex; width: 100%; }
+
+/* Düğme grubu */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* ==================================================================
+ * 5) YÜZEYLER: panel / card / cards / grid
+ * ================================================================ */
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+}
+
+.card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--sp-4);
+}
+
+/* Sayı kartı: küçük etiket + büyük rakam */
+.card strong {
+  display: block;
+  font-size: var(--fs-xl);
+  line-height: 1.1;
+  margin: var(--sp-1) 0;
+  color: var(--brand);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--sp-3);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--sp-3);
+}
+
+/* ==================================================================
+ * 6) FORM ALANLARI
+ * ================================================================ */
+
+.field {
+  display: block;
+  margin-bottom: var(--sp-3);
+}
+
+.field > label,
+label.field-label {
+  display: block;
+  margin-bottom: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.field-hint {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+}
+
+.field-error {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+input[type="tel"],
+input[type="url"],
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+select,
+textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+
+  font-family: inherit;
+  /* 16px altı yazı boyutu iOS'ta sayfayı yakınlaştırır; 16px güvenli */
+  font-size: 16px;
+  color: var(--text);
+
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  transition: border-color var(--gecis), box-shadow var(--gecis);
+}
+
+textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+select {
+  /* Yerleşik oku için sağda yer bırak */
+  padding-right: var(--sp-5);
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 18px center, right 13px center;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent);
+}
+
+input:disabled, select:disabled, textarea:disabled {
+  background: var(--surface-3);
+  color: var(--text-dim);
+  cursor: not-allowed;
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--text-dim);
+  opacity: 1;
+}
+
+/* Onay kutusu ve radyo: dokunma hedefi büyütülür */
+input[type="checkbox"],
+input[type="radio"] {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+
+/* Yan yana etiket + kutu */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+/* ==================================================================
+ * 7) ROZET (badge) ve ÇİP (chip)
+ * ================================================================ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 2px var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--text-muted);
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.badge-ok     { color: var(--ok);     border-color: color-mix(in srgb, var(--ok) 40%, var(--border)); }
+.badge-warn   { color: var(--warn);   border-color: color-mix(in srgb, var(--warn) 40%, var(--border)); }
+.badge-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
+.badge-info   { color: var(--info);   border-color: color-mix(in srgb, var(--info) 40%, var(--border)); }
+.badge-brand  { color: var(--on-brand); background: var(--brand); border-color: var(--brand); }
+
+/* Çip: tıklanabilir filtre etiketi (dokunma hedefi tam boy) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background var(--gecis), border-color var(--gecis), color var(--gecis);
+}
+
+.chip:hover { background: var(--surface-2); }
+
+.chip[aria-pressed="true"],
+.chip.secili {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* Renk örneği (harita açıklaması için) */
+.swatch {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  vertical-align: -3px;
+}
+.swatch-healthy { background: var(--st-healthy); }
+.swatch-weak    { background: var(--st-weak); }
+.swatch-sick    { background: var(--st-sick); }
+.swatch-drying  { background: var(--st-drying); }
+.swatch-dry     { background: var(--st-dry); }
+.swatch-removed { background: var(--st-removed); }
+.swatch-none    { background: var(--st-none); }
+
+/* ==================================================================
+ * 8) AÇMA/KAPAMA ANAHTARI (switch)
+ *    Kullanım:
+ *      <label class="switch">
+ *        <input type="checkbox"><span class="switch-track"></span>
+ *        <span>Etiket</span>
+ *      </label>
+ * ================================================================ */
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+  cursor: pointer;
+  font-size: var(--fs-md);
+}
+
+/* Asıl kutu görünmez ama odaklanabilir kalır (klavye/ekran okuyucu) */
+.switch > input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 52px;
+  height: 30px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.switch-track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 30px;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  transition: background var(--gecis), border-color var(--gecis);
+}
+
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  background: var(--surface);
+  border-radius: 50%;
+  box-shadow: var(--shadow-1);
+  transition: transform var(--gecis);
+}
+
+.switch > input:checked + .switch-track {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.switch > input:checked + .switch-track::after {
+  transform: translateX(22px);
+}
+.switch > input:focus-visible + .switch-track {
+  outline: 3px solid var(--brand-light);
+  outline-offset: 2px;
+}
+.switch > input:disabled + .switch-track { opacity: .5; }
+
+/* ==================================================================
+ * 9) TABLOLAR
+ * ================================================================ */
+
+/* Dar ekranda tablo yatay kaydırılsın, sayfa kaymasın */
+.tablewrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+  background: var(--surface);
+}
+
+.table th,
+.table td {
+  padding: var(--sp-2) var(--sp-3);
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.table th {
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.table tbody tr:last-child td { border-bottom: 0; }
+.table tbody tr:hover td { background: var(--surface-2); }
+
+.table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.table .nowrap { white-space: nowrap; }
+
+/* ==================================================================
+ * 10) BİLDİRİMLER (toast) — util.js bu sınıfları üretir
+ * ================================================================ */
+
+/* Bildirimler telefonda alt gezinme çubuğunun ÜSTÜNDE durur: aksi hâlde
+   ekranı kaplayan bildirim, tıklanabilir olduğu için nav düğmelerini yutar. */
+.toast-host {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + var(--sp-2));
+  transform: translateX(-50%);
+  z-index: 10000;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: min(560px, calc(100vw - var(--sp-4) * 2));
+
+  /* Kabın kendisi tıklamayı engellemesin */
+  pointer-events: none;
+}
+
+@media (min-width: 760px) {
+  /* Masaüstünde nav akışa girer, bildirim ekranın dibinde durabilir */
+  .toast-host { bottom: max(var(--sp-4), env(safe-area-inset-bottom)); }
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-2);
+  font-size: var(--fs-md);
+
+  pointer-events: auto;
+  cursor: pointer;
+  animation: toast-giris 180ms ease-out;
+}
+
+.toast.ok { border-color: color-mix(in srgb, var(--ok) 45%, var(--border-strong)); }
+.toast.err { border-color: color-mix(in srgb, var(--danger) 45%, var(--border-strong)); }
+.toast.warn { border-color: color-mix(in srgb, var(--warn) 45%, var(--border-strong)); }
+.toast.info { border-color: color-mix(in srgb, var(--info) 45%, var(--border-strong)); }
+
+.toast-icon { flex: 0 0 auto; font-size: var(--fs-lg); line-height: 1.3; }
+.toast-msg  { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
+.toast-close {
+  flex: 0 0 auto;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  font-size: var(--fs-md);
+  color: var(--text-dim);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.toast-close:hover { background: var(--surface-2); color: var(--text); }
+
+.toast.cikis { animation: toast-cikis 200ms ease-in forwards; }
+
+@keyframes toast-giris {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes toast-cikis {
+  to { opacity: 0; transform: translateY(8px); }
+}
+
+/* ==================================================================
+ * 11) PENCERE (modal) — util.js bu sınıfları üretir
+ * ================================================================ */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-4);
+
+  background: var(--backdrop);
+  backdrop-filter: blur(2px);
+  animation: modal-giris 140ms ease-out;
+}
+
+.modal-backdrop.cikis { animation: modal-cikis 160ms ease-in forwards; }
+
+.modal {
+  width: min(460px, 100%);
+  max-height: calc(100vh - var(--sp-6) * 2);
+  overflow-y: auto;
+
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
+
+.modal-body { padding: var(--sp-5) var(--sp-5) var(--sp-4); }
+
+.modal-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.modal-input {
+  margin-top: var(--sp-4);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-5) var(--sp-5);
+}
+
+/* Seçenekli pencere (util.js → secimDialog) */
+.modal-secenekler {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+
+.modal-secenek {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  white-space: normal;
+  height: auto;
+  padding-top: var(--sp-3);
+  padding-bottom: var(--sp-3);
+}
+
+.modal-secenek-etiket { font-weight: 700; }
+
+.modal-secenek-aciklama {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+/* Dar telefonda düğmeler alt alta ve tam genişlikte */
+@media (max-width: 420px) {
+  .modal-actions { flex-direction: column-reverse; }
+  .modal-actions .btn { width: 100%; }
+}
+
+@keyframes modal-giris {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes modal-cikis {
+  to { opacity: 0; }
+}
+
+/* ==================================================================
+ * 12) DURUM GÖSTERGELERİ
+ * ================================================================ */
+
+.muted { color: var(--text-muted); }
+.dim   { color: var(--text-dim); font-size: var(--fs-sm); }
+
+.empty-state {
+  padding: var(--sp-6) var(--sp-4);
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-md);
+}
+
+.empty-state .empty-icon {
+  display: block;
+  font-size: 40px;
+  line-height: 1;
+  margin-bottom: var(--sp-3);
+  opacity: .75;
+}
+
+.empty-state h3 { margin-bottom: var(--sp-2); }
+
+/* Dönen yükleniyor göstergesi */
+.spinner {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border: 3px solid color-mix(in srgb, var(--brand) 28%, transparent);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 720ms linear infinite;
+  vertical-align: -4px;
+}
+
+.spinner-lg { width: 38px; height: 38px; border-width: 4px; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Yükleniyor iskeleti: içerik gelene kadar yer tutar */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  min-height: 16px;
+  background: var(--surface-3);
+  border-radius: var(--r-sm);
+  color: transparent !important;
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--surface) 65%, transparent),
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: skeleton-kayar 1.3s ease-in-out infinite;
+}
+
+.skeleton-text { height: 12px; margin-bottom: var(--sp-2); }
+.skeleton-title { height: 22px; width: 55%; margin-bottom: var(--sp-3); }
+.skeleton-card { height: 84px; }
+
+@keyframes skeleton-kayar {
+  to { transform: translateX(100%); }
+}
+
+/* ==================================================================
+ * 13) KÜÇÜK YARDIMCILAR
+ * ================================================================ */
+
+.row      { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.stack    { display: flex; flex-direction: column; gap: var(--sp-3); }
+.grow     { flex: 1 1 auto; min-width: 0; }
+.center   { text-align: center; }
+.nowrap   { white-space: nowrap; }
+.hidden   { display: none !important; }
+
+.mt-0 { margin-top: 0; }
+.mb-0 { margin-bottom: 0; }
+.mt-3 { margin-top: var(--sp-3); }
+.mb-3 { margin-bottom: var(--sp-3); }
+.mt-4 { margin-top: var(--sp-4); }
+.mb-4 { margin-bottom: var(--sp-4); }
+
+/* Ana içerik genişliği */
+.wrap {
+  width: 100%;
+  max-width: 1100px;
+  margin-inline: auto;
+  padding: var(--sp-4);
+}
+
+/* ==================================================================
+ * 14) YAZDIRMA
+ *     Sadece .print-area görünür; gezinme ve düğmeler gizlenir.
+ * ================================================================ */
+@media print {
+  /* NEDEN üç seçici birden:
+     Koyu tema kuralları `:root[data-theme="dark"]` ve
+     `:root:not([data-theme="light"])` (0,2,0) özgüllüğündedir; medya
+     sorgusu özgüllük eklemediği için sade `:root` (0,1,0) onlara YENİLİR
+     ve koyu tema renkleri kağıda basılırdı (açık gri yazı = okunamaz künye).
+     Aşağıdaki liste aynı özgüllüğü yakalar, kağıt her temada siyah-beyaz çıkar. */
+  :root,
+  :root[data-theme="dark"],
+  :root[data-theme="light"],
+  :root:not([data-theme="light"]) {
+    /* Kağıtta mürekkep tasarrufu ve okunaklılık */
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #ffffff;
+    --surface-3: #ffffff;
+    --text: #000000;
+    --text-muted: #333333;
+    --text-dim: #555555;
+    --border: #999999;
+    --border-strong: #666666;
+    --shadow-1: none;
+    --shadow-2: none;
+
+    /* Durum renkleri de AÇIK tema tonlarına döner. Koyu tema tonları
+       print-color-adjust:exact ile basılınca hem mürekkep ziyanı olur
+       hem de üzerindeki siyah yazı okunmaz. Değerler açık temayla aynı. */
+    --st-healthy: #d5efd4;
+    --st-weak: #fbeeb2;
+    --st-sick: #fbcfcc;
+    --st-drying: #fbd9a6;
+    --st-dry: #c3c3c3;
+    --st-removed: #d8d8d8;
+    --st-none: #f4f8f2;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 11pt;
+  }
+
+  /* Ekrana ait her şey kağıda gitmez */
+  nav,
+  header.app-header,
+  footer,
+  .btn,
+  .btn-row,
+  .chip-row,
+  .toast-host,
+  .modal-backdrop,
+  .no-print,
+  [data-noprint] {
+    display: none !important;
+  }
+
+  /* Sayfada bir .print-area varsa YALNIZCA o basılır */
+  body:has(.print-area) * { visibility: hidden; }
+  body:has(.print-area) .print-area,
+  body:has(.print-area) .print-area * { visibility: visible; }
+  body:has(.print-area) .print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+
+  .panel, .card, .tablewrap {
+    border: 1px solid #999;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .table th { background: #eee !important; position: static; }
+
+  /* Bağlantı adresleri kağıtta görünsün */
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 9pt;
+    color: #555;
+  }
+
+  @page { margin: 14mm; }
+}
+
+/* Bildirim içindeki eylem düğmesi (ör. "Geri al") */
+.toast-action {
+  flex: 0 0 auto;
+  margin-inline-start: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  min-height: 32px;
+  font-weight: 600;
+  color: var(--on-brand);
+  background: var(--brand);
+  border: 0;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.toast-action:hover { background: var(--brand-dark); }
+.toast-action:disabled { opacity: .6; cursor: default; }
+
+/* ---------- Sayfalama ---------- */
+.sayfalama {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.sayfalama-no { min-width: 2.4em; justify-content: center; }
+.sayfalama-no.aktif,
+.sayfalama-no.aktif:disabled {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+  opacity: 1;
+  cursor: default;
+}
+.sayfalama-bosluk { padding: 0 var(--sp-1); color: var(--text-dim); }

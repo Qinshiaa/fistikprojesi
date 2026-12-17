@@ -1,0 +1,243 @@
+/* ==================================================================
+ * fieldMap.css — Uydu haritalı bahçe görünümü (fieldMap.js)
+ * ------------------------------------------------------------------
+ * KURAL: Ham renk kodu yazılmaz; tüm renkler base.css tokenlarından
+ * gelir. Koyu tema ek kural gerektirmez.
+ * ================================================================ */
+
+.fm [hidden] { display: none !important; }
+
+/* ==================================================================
+ * 1) ÜST ALAN VE MOD DÜĞMELERİ
+ * ================================================================ */
+
+.fm-baslik {
+  margin: 0;
+  font-size: var(--fs-xl);
+  line-height: 1.2;
+}
+
+.fm-aciklama {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-sm);
+}
+
+.fm-modlar {
+  margin-top: var(--sp-3);
+}
+
+.fm-modlar .btn.fm-aktif {
+  color: var(--on-brand);
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.fm-mod-bilgi {
+  margin: var(--sp-3) 0 0;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--info);
+  background: var(--surface-2);
+  border: 1px solid color-mix(in srgb, var(--info) 35%, var(--border));
+  border-radius: var(--r-md);
+}
+
+.fm-duzenle-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  font-size: var(--fs-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+/* ==================================================================
+ * 2) HARİTA KUTUSU VE ÇEVRİMDIŞI ŞERİT
+ * ================================================================ */
+
+.fm-harita-kap {
+  position: relative;
+  margin-bottom: var(--sp-4);
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+
+.fm-harita {
+  width: 100%;
+  height: 56vh;
+  min-height: 320px;
+}
+
+@media (min-width: 760px) {
+  .fm-harita { height: 540px; }
+}
+
+/* Ağaç ekleme modunda imleç artı işareti olsun */
+.fm-harita.fm-imlec-capraz,
+.fm-harita.fm-imlec-capraz.leaflet-grab,
+.fm-harita.fm-imlec-capraz.leaflet-touch-drag {
+  cursor: crosshair;
+}
+
+.fm-karo-uyari {
+  position: absolute;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  right: var(--sp-2);
+  z-index: 1000;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--warn);
+  background: var(--surface);
+  border: 1px solid var(--warn);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-2);
+}
+
+/* Leaflet denetimleri base tokenlarına uysun */
+.fm-harita .leaflet-control-attribution {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+.fm-harita .leaflet-control-attribution a { color: var(--brand); }
+.fm-harita .leaflet-bar a {
+  color: var(--text);
+  background: var(--surface);
+  border-bottom-color: var(--border);
+}
+.fm-harita .leaflet-bar a:hover { background: var(--surface-2); }
+
+/* ==================================================================
+ * 3) SINIR POLİGONU VE KÖŞE İŞARETLERİ
+ * ================================================================ */
+
+.fm-sinir {
+  stroke: var(--brand) !important;
+  stroke-width: 2 !important;
+  fill: var(--brand) !important;
+  fill-opacity: .18 !important;
+}
+
+.fm-sinir-duzenle {
+  stroke-width: 3 !important;
+  fill-opacity: .10 !important;
+  cursor: pointer;
+}
+
+.fm-kose-icon {
+  background: transparent;
+  border: 0;
+}
+
+.fm-kose-no {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--on-brand);
+  background: var(--brand);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: var(--shadow-1);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.fm-kose-icon.secili .fm-kose-no {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 35%, transparent), var(--shadow-2);
+}
+
+.fm-kose-icon.leaflet-marker-draggable { cursor: grab; }
+
+/* ==================================================================
+ * 4) AĞAÇ İŞARETLERİ
+ * ================================================================ */
+
+.fm-agac-icon {
+  background: transparent;
+  border: 0;
+}
+
+.fm-agac {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: var(--shadow-1);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.fm-agac-icon.secili .fm-agac {
+  box-shadow: 0 0 0 3px var(--brand), var(--shadow-2);
+  transform: scale(1.12);
+}
+
+.fm-agac-icon.leaflet-marker-draggable { cursor: grab; }
+
+.fm-tooltip {
+  font-size: var(--fs-xs);
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
+/* ==================================================================
+ * 5) ALT BİLGİ ÇUBUĞU
+ * ================================================================ */
+
+.fm-bilgi {
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.fm-bilgi-satir {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.fm-bilgi-satir .grow { flex: 1 1 auto; min-width: 0; }
+
+.fm-durum-nokta {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: var(--shadow-1);
+}
+
+.fm-kod {
+  font-size: var(--fs-md);
+  overflow-wrap: anywhere;
+}
+
+.fm-ipucu {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-sm);
+}
+
+@media print {
+  .fm-modlar,
+  .fm-duzenle-bar,
+  .fm-harita-kap { display: none !important; }
+}

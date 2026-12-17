@@ -1,0 +1,724 @@
+/* ==================================================================
+ * reports.css — Raporlar (#/rapor) ve Faaliyetler (#/faaliyet)
+ * ------------------------------------------------------------------
+ * KURAL: Burada HİÇBİR ham renk kodu yoktur. Bütün renkler
+ * css/base.css içindeki tasarım tokenlarından gelir; ara tonlar da
+ * color-mix ile yine tokenlardan türetilir. Böylece koyu tema tek
+ * yerden çalışır ve harita ile rapor aynı renk dilini konuşur.
+ *
+ * MOBİL ÖNCELİKLİ: Varsayılan düzen telefon içindir; geniş ekran
+ * kuralları en altta @media ile eklenir. Dokunulan her hedef en az
+ * 44px'dir (base.css --tap).
+ *
+ * BÖLÜMLER
+ *   1) Ortak parçalar (özet kartları, SVG grafik, listeler)
+ *   2) Rapor ekranı
+ *   3) Faaliyet ekranı
+ *   4) Yazdırma
+ * ================================================================ */
+
+/* ==================================================================
+ * 1) ORTAK PARÇALAR
+ * ================================================================ */
+
+/* ---------- 1.1 Özet kart şeridi ---------- */
+
+.rp-ozet,
+.fa-ozet-kartlar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--sp-2);
+}
+
+.rp-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 84px;
+  padding: var(--sp-3);
+
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.rp-stat-ad {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.rp-stat-deger {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--brand);
+  overflow-wrap: anywhere;
+}
+
+.rp-stat-alt {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  line-height: 1.3;
+}
+
+/* Durum kartları haritayla AYNI rengi kullanır: kullanıcı iki ekranda
+   aynı rengi görünce aynı şeyi anlar. */
+.rp-stat.st-healthy { background: var(--st-healthy); border-color: color-mix(in srgb, var(--st-healthy) 60%, var(--border-strong)); }
+.rp-stat.st-weak    { background: var(--st-weak);    border-color: color-mix(in srgb, var(--st-weak) 60%, var(--border-strong)); }
+.rp-stat.st-sick    { background: var(--st-sick);    border-color: color-mix(in srgb, var(--st-sick) 60%, var(--border-strong)); }
+.rp-stat.st-drying  { background: var(--st-drying);  border-color: color-mix(in srgb, var(--st-drying) 60%, var(--border-strong)); }
+.rp-stat.st-dry     { background: var(--st-dry);     border-color: color-mix(in srgb, var(--st-dry) 60%, var(--border-strong)); }
+.rp-stat.st-removed { background: var(--st-removed); border-color: color-mix(in srgb, var(--st-removed) 60%, var(--border-strong)); }
+.rp-stat.st-none    { background: var(--st-none);    border-color: var(--border-strong); }
+
+/* Durum kartlarında rakam marka rengi yerine metin rengi olsun:
+   pastel zeminde okunaklılık artar. */
+.rp-stat[class*="st-"] .rp-stat-deger { color: var(--text); }
+.rp-stat[class*="st-"] .rp-stat-ad,
+.rp-stat[class*="st-"] .rp-stat-alt   { color: color-mix(in srgb, var(--text) 72%, transparent); }
+
+/* Cinsiyet kartları: doygun renkleri zemin olarak kullanmak yerine
+   hafif tonlanır (okunaklılık). */
+.rp-stat.gn-female  { background: color-mix(in srgb, var(--female) 16%, var(--surface-2)); border-color: color-mix(in srgb, var(--female) 40%, var(--border)); }
+.rp-stat.gn-male    { background: color-mix(in srgb, var(--male) 16%, var(--surface-2));   border-color: color-mix(in srgb, var(--male) 40%, var(--border)); }
+.rp-stat.gn-unknown { background: var(--surface-3); }
+
+/* ---------- 1.2 SVG grafikler ---------- */
+
+.rp-grafikler {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-5);
+}
+
+.rp-grafik h3 {
+  margin-bottom: var(--sp-2);
+  color: var(--text-muted);
+}
+
+.rp-grafik-svg {
+  display: block;
+  width: 100%;
+  max-width: 460px;   /* çok büyük ekranda yazılar devleşmesin */
+  height: auto;
+  overflow: visible;
+}
+
+/* SVG içi yazılar — viewBox birimi = px */
+.rp-svg-etiket { font-size: 11px; font-weight: 600; fill: var(--text); }
+.rp-svg-deger  { font-size: 10px; fill: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* Çubuk arkası (boş kısım) */
+.rp-track { fill: var(--surface-3); }
+
+/* Çubuklar — ince kenarlık açık renkleri zeminden ayırır */
+.rp-bar {
+  stroke: color-mix(in srgb, var(--border-strong) 70%, transparent);
+  stroke-width: .6;
+}
+
+.rp-bar.st-healthy { fill: var(--st-healthy); }
+.rp-bar.st-weak    { fill: var(--st-weak); }
+.rp-bar.st-sick    { fill: var(--st-sick); }
+.rp-bar.st-drying  { fill: var(--st-drying); }
+.rp-bar.st-dry     { fill: var(--st-dry); }
+.rp-bar.st-removed { fill: var(--st-removed); }
+.rp-bar.st-none    { fill: var(--st-none); }
+
+.rp-bar.gn-female  { fill: var(--female); }
+.rp-bar.gn-male    { fill: var(--male); }
+.rp-bar.gn-unknown { fill: var(--text-dim); }
+
+/* Ürün seviyeleri: marka renginin koyulaşan tonları
+   ("Ürün yok" → soluk, "Çok iyi" → tam marka rengi) */
+.rp-bar.pr-0 { fill: color-mix(in srgb, var(--brand) 14%, var(--surface-3)); }
+.rp-bar.pr-1 { fill: color-mix(in srgb, var(--brand) 34%, var(--surface-3)); }
+.rp-bar.pr-2 { fill: color-mix(in srgb, var(--brand) 55%, var(--surface-3)); }
+.rp-bar.pr-3 { fill: color-mix(in srgb, var(--brand) 78%, var(--surface-3)); }
+.rp-bar.pr-4 { fill: var(--brand); }
+
+/* Faaliyet grafiği tek renktir (tür sayısı çok, renk anlamı yok) */
+.rp-bar.fa-bar { fill: var(--brand); }
+
+/* Halka (donut) */
+.rp-halka-kutu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.rp-halka-svg {
+  flex: 0 0 auto;
+  width: 150px;
+  height: 150px;
+}
+
+.rp-donut-track { stroke: var(--surface-3); }
+.rp-donut.gn-female  { stroke: var(--female); }
+.rp-donut.gn-male    { stroke: var(--male); }
+.rp-donut.gn-unknown { stroke: var(--text-dim); }
+
+.rp-halka-sayi { font-size: 22px; font-weight: 700; fill: var(--text); }
+.rp-halka-alt  { font-size: 9px; fill: var(--text-muted); }
+
+/* Grafiğin yazıyla karşılığı (erişilebilirlik + hızlı okuma) */
+.rp-legend {
+  flex: 1 1 180px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rp-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) 0;
+  font-size: var(--fs-sm);
+  border-bottom: 1px solid var(--border);
+}
+.rp-legend-item:last-child { border-bottom: 0; }
+
+.rp-legend-nokta {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+.rp-legend-nokta.gn-female  { background: var(--female); }
+.rp-legend-nokta.gn-male    { background: var(--male); }
+.rp-legend-nokta.gn-unknown { background: var(--text-dim); }
+
+.rp-legend-ad { flex: 1 1 auto; min-width: 0; }
+.rp-legend-sayi { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rp-legend-yuzde {
+  min-width: 44px;
+  text-align: right;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 1.3 Liste altı (parçalı yükleme) ---------- */
+
+.rp-liste-alt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+.rp-liste-alt p { margin: 0; }
+
+/* ==================================================================
+ * 2) RAPOR EKRANI
+ * ================================================================ */
+
+/* ---------- 2.1 Filtreler ---------- */
+
+.rp-filtre-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.rp-filtre-grid .field { margin-bottom: 0; }
+
+.rp-filtre-grid .field > span,
+.fa-form-grid .field > span,
+.fa-filtre .field > span {
+  display: block;
+  margin-bottom: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.rp-filtre-alt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- 2.2 Çapraz tablo ---------- */
+
+.rp-capraz th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+}
+
+.rp-capraz tfoot td,
+.rp-capraz tfoot th {
+  background: var(--surface-2);
+  font-weight: 700;
+  border-top: 2px solid var(--border-strong);
+}
+
+.rp-hucre-sayi {
+  display: block;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-hucre-yuzde {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 2.3 Sıra bazlı sağlık ---------- */
+
+.rp-siralar th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+}
+
+.rp-siralar tr.rp-riskli th[scope="row"],
+.rp-siralar tr.rp-riskli td {
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+}
+.rp-siralar tr.rp-riskli th[scope="row"] {
+}
+
+.rp-mini-hucre { min-width: 110px; }
+
+.rp-mini {
+  display: block;
+  width: 100%;
+  min-width: 90px;
+  height: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+/* Mini çubukta kenarlık gereksiz (parçalar bitişik durmalı) */
+.rp-mini .rp-bar { stroke: none; }
+
+/* ---------- 2.4 Ağaç listesi ---------- */
+
+.rp-liste-kutu { max-height: 70vh; overflow: auto; }
+
+.rp-liste th { padding: 0; }
+
+/* Sıralama düğmesi başlığın tamamını kaplar (dokunma hedefi büyük) */
+.rp-sirala {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: left;
+
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.rp-sirala:hover { color: var(--text); background: var(--surface-3); }
+
+.rp-liste th.num .rp-sirala { justify-content: flex-end; }
+
+.rp-ok { font-size: var(--fs-xs); color: var(--brand); }
+
+.rp-liste tbody tr { cursor: pointer; }
+.rp-liste tbody tr:focus-visible { outline: 3px solid var(--brand-light); outline-offset: -3px; }
+
+.rp-liste td {
+  padding-top: var(--sp-3);
+  padding-bottom: var(--sp-3);
+}
+
+.rp-kod {
+  min-height: var(--tap);      /* listedeki ağaç kodu = ağaç kartına giden bağlantı */
+  padding: var(--sp-1) var(--sp-2);
+
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--brand);
+
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.rp-kod:hover { background: var(--surface-3); border-color: var(--border); }
+
+.rp-yildiz { color: var(--warn); }
+
+/* Durum etiketi: haritadaki renkle aynı */
+.rp-durum {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text);
+}
+.rp-durum.st-healthy { background: var(--st-healthy); }
+.rp-durum.st-weak    { background: var(--st-weak); }
+.rp-durum.st-sick    { background: var(--st-sick); }
+.rp-durum.st-drying  { background: var(--st-drying); }
+.rp-durum.st-dry     { background: var(--st-dry); }
+.rp-durum.st-removed { background: var(--st-removed); }
+.rp-durum.st-none    { background: var(--st-none); color: var(--text-muted); }
+
+/* Yazdırma başlığı ekranda görünmez, kağıtta görünür */
+.rp-yazdir-baslik { display: none; }
+
+/* ==================================================================
+ * 3) FAALİYET EKRANI
+ * ================================================================ */
+
+/* ---------- 3.1 Form ---------- */
+
+.fa-form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.fa-form-grid .field { margin-bottom: 0; }
+
+.fa-zorunlu { color: var(--danger); }
+
+.fa-kapsam { margin-bottom: var(--sp-3); }
+
+.fa-kapsam-kutu {
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.fa-kapsam-kutu legend {
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.fa-kapsam-bilgi {
+  padding: var(--sp-3);
+  background: var(--surface-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-md);
+}
+
+/* Sıra seçimi çipleri */
+.fa-siralar { gap: var(--sp-1); }
+
+.fa-sira-cip {
+  flex-direction: column;
+  gap: 0;
+  min-width: 52px;
+  min-height: var(--tap);
+  padding: var(--sp-1) var(--sp-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.fa-sira-adet {
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--text-dim);
+}
+.fa-sira-cip[aria-pressed="true"] .fa-sira-adet {
+  color: color-mix(in srgb, var(--on-brand) 80%, transparent);
+}
+
+/* Ağaç kodu ekleme */
+.fa-kod-giris {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+.fa-kod-giris .field { margin-bottom: 0; }
+
+.fa-kod-cip { padding-right: var(--sp-1); font-variant-numeric: tabular-nums; }
+
+/* Çip içinde durduğu için GÖRSEL olarak küçük kalır; dokunma alanı ise
+   ::after ile 44px'e büyütülür (çipin yüksekliğini bozmadan). */
+.fa-kod-sil {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.fa-kod-sil::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--tap);
+  height: var(--tap);
+  transform: translate(-50%, -50%);
+}
+.fa-kod-sil:hover { background: var(--surface-3); color: var(--danger); }
+
+/* Not sayacı sınıra yaklaşınca dikkat çeksin */
+.fa-sinirda { color: var(--warn); font-weight: 700; }
+
+/* ---------- 3.2 Liste filtreleri ---------- */
+
+.fa-filtre {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+.fa-filtre .field { margin-bottom: 0; }
+.fa-filtre-btn { display: flex; align-items: flex-end; }
+
+/* ---------- 3.3 Faaliyet kartları ---------- */
+
+.fa-liste {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-3);
+}
+
+.fa-kart {
+  padding: var(--sp-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-1);
+}
+
+.fa-kart-bas {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-2);
+}
+
+.fa-kart-tur {
+  display: block;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.fa-kart-tarih {
+  text-align: right;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.fa-kart-tarih strong { display: block; }
+
+.fa-kart-kapsam {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.fa-kart-detay {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-1) var(--sp-3);
+  margin: 0 0 var(--sp-3);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+}
+
+.fa-kart-detay > div {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.fa-kart-detay dt {
+  flex: 0 0 88px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.fa-kart-detay dd {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 3.4 Özet ---------- */
+
+.fa-ozet-alt {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-5);
+  margin-top: var(--sp-4);
+}
+
+.fa-ozet-alt h3 { color: var(--text-muted); }
+
+.fa-bakim {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-3);
+}
+
+.fa-bakim-bahce {
+  padding: var(--sp-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.fa-bakim-bahce h4 { margin-bottom: var(--sp-2); }
+
+.fa-bakim-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fa-bakim-liste li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  min-height: 38px;
+  padding: var(--sp-1) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-sm);
+}
+.fa-bakim-liste li:last-child { border-bottom: 0; }
+
+.fa-bakim-tur { flex: 1 1 auto; font-weight: 700; }
+.fa-bakim-tarih { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+.fa-bakim-liste li.fa-gecikti .fa-bakim-tur { color: var(--warn); }
+
+/* ==================================================================
+ * 4) GENİŞ EKRAN
+ * ================================================================ */
+
+@media (min-width: 560px) {
+  .rp-filtre-grid,
+  .fa-form-grid,
+  .fa-filtre { grid-template-columns: repeat(2, 1fr); }
+
+  .rp-ozet,
+  .fa-ozet-kartlar { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+  .fa-kart-detay { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (min-width: 820px) {
+  .rp-filtre-grid { grid-template-columns: repeat(4, 1fr); }
+  .rp-ara { grid-column: span 2; }
+
+  .fa-form-grid { grid-template-columns: repeat(3, 1fr); }
+  .fa-filtre { grid-template-columns: repeat(4, 1fr) auto; }
+
+  .rp-grafikler { grid-template-columns: repeat(2, 1fr); }
+  .fa-ozet-alt { grid-template-columns: 1fr 1fr; }
+  .fa-bakim { grid-template-columns: repeat(2, 1fr); }
+  .fa-liste { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ==================================================================
+ * 5) YAZDIRMA / PDF
+ * base.css yalnızca .print-area'yı basar; burada rapor içeriğini
+ * kağıda uygun hale getiriyoruz.
+ * ================================================================ */
+
+@media print {
+  /* Başlık kağıtta görünür: hangi filtreyle, ne zaman alındığı yazar */
+  .rp-yazdir-baslik { display: block; margin-bottom: var(--sp-4); }
+  .rp-yazdir-baslik h2 { margin-bottom: var(--sp-1); }
+
+  /* Kağıtta kaydırma yok: tablo tam açılsın */
+  .tablewrap,
+  .rp-liste-kutu {
+    overflow: visible !important;
+    max-height: none !important;
+    border: 0;
+  }
+
+  /* Sıralama düğmeleri kağıtta düz başlık gibi görünsün */
+  .rp-sirala {
+    display: block;
+    min-height: 0;
+    padding: 4pt;
+    color: var(--text);   /* base.css yazdırmada --text'i siyaha çeker */
+    background: none;
+  }
+  .rp-ok { display: none; }
+
+  /* Yapışkan başlıklar kağıtta kaymaya yol açar */
+  .rp-capraz th[scope="row"],
+  .rp-siralar th[scope="row"] { position: static; }
+
+  /* Renkli zeminler yazıcıda kaybolmasın (tarayıcı desteklerse) */
+  .rp-stat,
+  .rp-durum,
+  .rp-bar,
+  .rp-track,
+  .rp-donut {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Kart ve tablolar sayfa ortasından bölünmesin */
+  .fa-kart,
+  .rp-grafik,
+  .fa-bakim-bahce { break-inside: avoid; }
+
+  .fa-liste { grid-template-columns: 1fr; gap: 6pt; }
+  .fa-kart { box-shadow: none; }
+
+  .rp-liste tbody tr { cursor: auto; }
+
+  /* Grafikler kağıtta daha küçük dursun */
+  .rp-grafik-svg { max-width: 320px; }
+  .rp-halka-svg { width: 120px; height: 120px; }
+}
+
+/* Yalnızca görüntüleme yetkisi (viewer): faaliyet formu ve düzenle/sil gizli */
+.fa-sayfa[data-salt-okunur] .fa-form,
+.fa-sayfa[data-salt-okunur] [data-duzenle],
+.fa-sayfa[data-salt-okunur] [data-sil] { display: none !important; }

@@ -1,0 +1,24 @@
+# ------------------------------------------------------------------
+# Fıstık Bahçesi Takip — sürüm kontrolüne girmeyecek dosyalar
+# ------------------------------------------------------------------
+
+# Bağımlılıklar (bu proje derleme adımı kullanmıyor ama araçlar
+# kurulursa buraya iner)
+node_modules/
+
+# Günlük dosyaları
+*.log
+
+# İşletim sistemi ve düzenleyici artıkları
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# Uygulamadan alınan veri yedekleri (kişisel bahçe verisi içerir)
+yedekler/
+*.yedek.json
+/freebuff-sites-build/

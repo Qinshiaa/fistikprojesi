@@ -1,0 +1,840 @@
+/* ==================================================================
+ * map.css — Bahçe haritası ekranı
+ * ------------------------------------------------------------------
+ * KURAL: Burada tek bir ham renk kodu yoktur. Tüm renkler, boşluklar,
+ * yuvarlaklıklar ve yazı boyutları base.css'teki tokenlardan gelir.
+ * Koyu tema bu yüzden hiçbir ek kural yazmadan çalışır.
+ *
+ * YERLEŞİM MANTIĞI (eski sürümün hatalarına karşı):
+ *   1. Sütun başlıkları, sıra etiketleri ve ağaç hücreleri TEK BİR
+ *      CSS ızgarasının içindedir. Başlıklarla hücreler ayrı ızgaralara
+ *      konmadığı için 1px'lik kümülatif kayma oluşamaz.
+ *   2. Yön etiketleri (.map-dir-*) kaydırma kutusunun DIŞINDADIR;
+ *      harita sağa sola kaydırılınca ekrandan çıkmazlar.
+ *   3. Sınıf adları yönden bağımsızdır: .map-dir-left içine bahçeye
+ *      göre KUZEY de yazılabilir BATI da. "east" yazıp içine GÜNEY
+ *      basma çelişkisi olamaz.
+ *   4. Hücre boyutu --cell değişkenindedir; yakınlaştırma tek satırla
+ *      yapılır, düzen bozulmaz.
+ * ================================================================ */
+
+/* ==================================================================
+ * 1) SAYFA ÜSTÜ
+ * ================================================================ */
+
+.map-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.map-head .row-between {
+  margin-bottom: var(--sp-3);
+}
+
+.map-dirline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+
+.map-summary .card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.map-summary .card-label {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.map-summary .card .dim {
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+}
+
+/* Yükleniyorken sayının yerini tutan iskelet */
+.map-summary .card strong.skeleton {
+  width: 3.5em;
+  height: 26px;
+}
+
+/* ==================================================================
+ * 2) ARAÇ ÇUBUĞU
+ * ================================================================ */
+
+.map-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--sp-3);
+}
+
+.map-tool { margin-bottom: 0; }
+.map-tool-ara { grid-column: 1 / -1; }
+
+.map-tool-alt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+
+.map-sayac {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-sm);
+}
+
+/* Geniş ekranda arama kutusu tek satırı kaplamasın */
+@media (min-width: 720px) {
+  .map-tool-ara { grid-column: span 2; }
+}
+
+/* ==================================================================
+ * 3) TOPLU İŞLEM ÇUBUĞU
+ *    Sayfa kaydırılırken ekranın altına yapışır: kullanıcı haritanın
+ *    neresinde olursa olsun "uygula" düğmesine ulaşabilir.
+ * ================================================================ */
+
+/* Telefonda alt gezinme çubuğu (fixed, --nav-h) bu çubuğun üstüne biner ve
+   "Toplu seçimi kapat" düğmesi görünmez olurdu; o kadar yukarıdan başlıyoruz. */
+.bulk-bar {
+  position: sticky;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  z-index: 30;                /* nav (60) altında kalır */
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+
+  background: var(--surface);
+  border: 2px solid var(--brand);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
+
+/* [hidden] varsayılanı display:flex kuralına yenilmesin */
+.bulk-bar[hidden] { display: none; }
+
+@media (min-width: 760px) {
+  .bulk-bar { bottom: 0; }   /* nav akışa girdi, offset gerekmiyor */
+}
+
+.bulk-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.bulk-line .dim { font-size: var(--fs-xs); }
+
+.bulk-uygula select {
+  width: auto;
+  min-width: 150px;
+  flex: 1 1 150px;
+}
+
+.bulk-uygula .btn { flex: 0 0 auto; }
+
+/* ==================================================================
+ * 4) HARİTA ÇERÇEVESİ VE YÖN ETİKETLERİ
+ * ================================================================ */
+
+.map-panel { padding: var(--sp-3); }
+
+/* Toplu kip uyarı şeridi — haritanın hemen üstünde, kip kapanana kadar durur */
+.map-toplu-bant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+
+  font-size: var(--fs-sm);
+  color: var(--on-brand);
+  background: var(--brand);
+  border-radius: var(--r-md);
+}
+.map-toplu-bant[hidden] { display: none; }
+.map-toplu-bant .btn { flex: 0 0 auto; }
+
+.map-frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.map-mid {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.map-dir {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: .14em;
+  color: var(--info);
+
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.map-dir-top,
+.map-dir-bottom { padding: 3px var(--sp-2); }
+
+.map-dir-left,
+.map-dir-right {
+  flex: 0 0 24px;
+  padding: var(--sp-2) 0;
+}
+
+.map-dir-left span,
+.map-dir-right span {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+.map-dir-left span { transform: rotate(180deg); }
+
+/* ==================================================================
+ * 5) KAYDIRMA KUTUSU
+ * ================================================================ */
+
+.map-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: min(70vh, 720px);
+  overflow: auto;
+  /* Yatayda zincir kırılsın (sayfa sağa sola kaymasın) ama dikeyde
+     kullanıcı haritanın sonuna gelince sayfa kaymaya devam etsin. */
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+/* ==================================================================
+ * 6) IZGARA
+ *    Tek ızgara: [sıra etiketi] + [cols adet hücre]
+ *    Sütun genişliği --cell, etiket genişliği --map-label.
+ * ================================================================ */
+
+.map-grid {
+  --cell: 44px;          /* yakınlaştırma bunu değiştirir */
+  --map-label: 68px;
+
+  display: grid;
+  gap: 2px;
+  padding: 0 2px 2px 0;
+  width: max-content;
+  min-width: 100%;
+  background: var(--surface);
+  font-size: var(--fs-xs);
+}
+
+/* --- Sol üst köşe --- */
+/* Yığın sırası: köşe (9) > sıra etiketi (8) > sütun başlığı (7) >
+   vurgulanan/odaklı hücre (5-6) > büyüyen hücre (4).
+   Böylece kaydırırken yapışkan başlıklar her zaman üstte kalır. */
+.map-corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 9;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface-3);
+  border-bottom: 1px solid var(--border-strong);
+  border-right: 1px solid var(--border-strong);
+  box-shadow: 2px 0 0 var(--surface), 0 2px 0 var(--surface);
+}
+
+/* --- Sütun başlıkları --- */
+.map-colhead {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 3px 0;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border-strong);
+  box-shadow: 0 2px 0 var(--surface);
+}
+
+/* --- Sıra etiketleri (sola yapışık) --- */
+.map-rowlabel {
+  position: sticky;
+  left: 0;
+  z-index: 8;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1px;
+
+  min-height: var(--cell);
+  padding: 2px var(--sp-2) 2px var(--sp-1);
+
+  font-family: inherit;
+  color: var(--text);
+  text-align: right;
+  white-space: nowrap;
+
+  background: var(--surface-2);
+  border: 0;
+  border-right: 1px solid var(--border-strong);
+  border-radius: 0;
+  box-shadow: 2px 0 0 var(--surface);
+  cursor: pointer;
+}
+
+.map-rowlabel b { font-size: 11px; font-weight: 700; line-height: 1.1; }
+.map-rowlabel small { font-size: 9px; color: var(--text-dim); line-height: 1.1; }
+
+.map-rowlabel:hover:not(:disabled) { background: var(--surface-3); }
+.map-rowlabel:disabled { cursor: default; opacity: .6; }
+
+/* --- Yol şeridi --- */
+.map-road {
+  grid-column: 1 / -1;
+  margin: var(--sp-1) 0;
+  padding: var(--sp-1) 0;
+  background: var(--surface-3);
+  border-top: 2px dashed var(--border-strong);
+  border-bottom: 2px dashed var(--border-strong);
+}
+
+/* Harita kaydırılsa da "YOL" yazısı ekranda kalsın */
+.map-road span {
+  position: sticky;
+  left: var(--sp-3);
+  display: inline-block;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: .3em;
+  color: var(--text-muted);
+}
+
+/* ==================================================================
+ * 7) HÜCRELER
+ * ================================================================ */
+
+.empty-cell {
+  width: var(--cell);
+  height: var(--cell);
+  border: 1px dashed var(--border);
+  border-radius: var(--r-sm);
+  background: transparent;
+  opacity: .45;
+}
+
+.tree-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+
+  font-family: inherit;
+  font-size: calc(var(--cell) * .42);
+  line-height: 1;
+  color: var(--text);
+
+  background: var(--st-none);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  overflow: hidden;
+
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform var(--gecis), opacity var(--gecis);
+}
+
+.tree-cell:hover {
+  transform: scale(1.14);
+  z-index: 4;
+  box-shadow: var(--shadow-1);
+}
+
+.tree-cell:focus-visible {
+  outline: 3px solid var(--brand-light);
+  outline-offset: 1px;
+  z-index: 5;
+}
+
+/* --- Durum renkleri (data özniteliğiyle: sınıf listesi bozulmaz) --- */
+.tree-cell[data-st="healthy"] { background: var(--st-healthy); }
+.tree-cell[data-st="weak"]    { background: var(--st-weak); }
+.tree-cell[data-st="sick"]    { background: var(--st-sick); }
+.tree-cell[data-st="drying"]  { background: var(--st-drying); }
+.tree-cell[data-st="dry"]     { background: var(--st-dry); }
+.tree-cell[data-st="removed"] { background: var(--st-removed); }
+.tree-cell[data-st="none"]    { background: var(--st-none); }
+
+.tree-cell[data-st="removed"] .tc-icon { opacity: .6; }
+
+/* --- Cinsiyet: kenar rengi --- */
+.tree-cell[data-g="female"] { box-shadow: inset 0 0 0 2px var(--female); }
+.tree-cell[data-g="male"]   { box-shadow: inset 0 0 0 2px var(--male); }
+
+/* --- Hücre içi işaretler --- */
+.tc-icon { pointer-events: none; }
+
+.tc-col {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font-size: max(8px, calc(var(--cell) * .2));
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.tc-gender {
+  position: absolute;
+  right: 2px;
+  top: 1px;
+  font-size: max(9px, calc(var(--cell) * .26));
+  line-height: 1;
+  pointer-events: none;
+}
+
+.tree-cell[data-g="female"] .tc-gender { color: var(--female); }
+.tree-cell[data-g="male"]   .tc-gender { color: var(--male); }
+
+.tc-flag {
+  position: absolute;
+  left: 2px;
+  display: none;
+  font-size: max(8px, calc(var(--cell) * .22));
+  font-style: normal;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* DİKKAT: Bu sınıf "tc-foto" DEĞİLDİR. Ağaç kartındaki (card.css)
+   .tc-foto fotoğraf çerçevesidir; ikisi aynı ada sahip olursa harita
+   kuralları kartın galerisine de sızar. Harita bayrakları tc-flag-*
+   ön ekiyle ayrıldı. */
+.tc-flag-foto { top: 1px; }
+.tc-fav       { bottom: 1px; color: var(--warn); }
+
+.tree-cell[data-foto="1"] .tc-flag-foto { display: block; }
+.tree-cell[data-fav="1"]  .tc-fav       { display: block; }
+
+/* --- Filtreye uymayanlar: SOLUKLAŞIR, gizlenmez (ızgara bozulmaz) --- */
+.tree-cell.soluk {
+  opacity: .22;
+  filter: grayscale(.85);
+}
+.tree-cell.soluk:hover { opacity: .6; }
+
+/* --- Aramada bulunan ağaç --- */
+.tree-cell.vurgu {
+  z-index: 6;
+  animation: map-vurgu 620ms ease-in-out 5;
+}
+
+@keyframes map-vurgu {
+  0%, 100% { outline: 3px solid var(--brand); outline-offset: 1px; }
+  50%      { outline: 6px solid var(--brand-light); outline-offset: 2px; }
+}
+
+/* Hareket azaltma tercihinde yanıp sönme yerine sabit çerçeve */
+@media (prefers-reduced-motion: reduce) {
+  .tree-cell.vurgu { outline: 4px solid var(--brand); outline-offset: 2px; }
+}
+
+/* ==================================================================
+ * 8) TOPLU SEÇİM GÖRÜNÜMÜ
+ * ================================================================ */
+
+.map-grid.toplu-mod .tree-cell { cursor: cell; }
+
+.tree-cell.secili {
+  border: 3px solid var(--brand);
+}
+
+.tc-tick {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+
+  font-size: calc(var(--cell) * .55);
+  font-style: normal;
+  font-weight: 700;
+  color: var(--on-brand);
+  background: color-mix(in srgb, var(--brand) 72%, transparent);
+  pointer-events: none;
+}
+
+.tree-cell.secili .tc-tick { display: flex; }
+
+/* ==================================================================
+ * 9) KÜÇÜK YAKINLAŞTIRMADA GÖRÜNÜMÜ SADELEŞTİR
+ *    22-26px'lik hücrede sütun numarası okunmaz, karmaşa yaratır.
+ * ================================================================ */
+
+.map-grid[data-zoom="xs"] .tc-col,
+.map-grid[data-zoom="xs"] .tc-flag,
+.map-grid[data-zoom="xs"] .tc-gender { display: none; }
+
+.map-grid[data-zoom="sm"] .tc-flag { display: none; }
+.map-grid[data-zoom="sm"] .tree-cell[data-foto="1"] .tc-flag-foto { display: none; }
+.map-grid[data-zoom="sm"] .tree-cell[data-fav="1"] .tc-fav { display: none; }
+
+/* ==================================================================
+ * 10) DESENLİ GÖRÜNÜM (renk körlüğü desteği)
+ *     Her durum ayrıca farklı bir desenle ayrışır; renkten bağımsız
+ *     olarak da okunabilir. Açıklama panelindeki örnekler de aynı
+ *     deseni alır ki eşleştirme yapılabilsin.
+ * ================================================================ */
+
+.map-grid.desenli .tree-cell[data-st="weak"],
+.map-legend.desenli .swatch[data-st="weak"] {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 3px,
+    color-mix(in srgb, var(--text) 30%, transparent) 3px 5px
+  );
+}
+
+.map-grid.desenli .tree-cell[data-st="sick"],
+.map-legend.desenli .swatch[data-st="sick"] {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 2px,
+    color-mix(in srgb, var(--text) 34%, transparent) 2px 4px
+  );
+}
+
+.map-grid.desenli .tree-cell[data-st="drying"],
+.map-legend.desenli .swatch[data-st="drying"] {
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 3px,
+    color-mix(in srgb, var(--text) 30%, transparent) 3px 5px
+  );
+}
+
+.map-grid.desenli .tree-cell[data-st="dry"],
+.map-legend.desenli .swatch[data-st="dry"] {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 3px,
+    color-mix(in srgb, var(--text) 32%, transparent) 3px 5px
+  );
+}
+
+.map-grid.desenli .tree-cell[data-st="removed"],
+.map-legend.desenli .swatch[data-st="removed"] {
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in srgb, var(--text) 30%, transparent) 3px 5px),
+    repeating-linear-gradient(-45deg, transparent 0 3px, color-mix(in srgb, var(--text) 30%, transparent) 3px 5px);
+}
+
+.map-grid.desenli .tree-cell[data-st="none"],
+.map-legend.desenli .swatch[data-st="none"] {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--text) 26%, transparent) 1px,
+    transparent 1.4px
+  );
+  background-size: 5px 5px;
+}
+
+/* "Sağlıklı" bilerek düz bırakıldı: en kalabalık grup desensiz kalsın
+   ki harita okunaklı olsun. */
+
+/* ==================================================================
+ * 11) DURUM ŞERİDİ (yükleniyor / boş / hata)
+ * ================================================================ */
+
+.map-durum {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-3);
+
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.map-durum[hidden] { display: none; }
+
+.map-durum-bos {
+  border-color: color-mix(in srgb, var(--info) 45%, var(--border));
+  color: var(--text);
+}
+
+.map-durum-hata {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* ==================================================================
+ * 12) AÇIKLAMA (LEGEND)
+ * ================================================================ */
+
+.map-legend {
+  margin-top: var(--sp-4);
+  padding: var(--sp-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.legend-baslik {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.legend-alt { margin: 0 0 var(--sp-3); font-size: var(--fs-xs); }
+
+.legend-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.legend-item {
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-xs);
+}
+
+.legend-ad { white-space: nowrap; }
+
+.legend-count {
+  min-width: 2.2em;
+  padding: 0 var(--sp-1);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  background: var(--surface-3);
+  border-radius: 999px;
+}
+
+.legend-item[aria-pressed="true"] .legend-count {
+  background: var(--brand-dark);
+  color: var(--on-brand);
+}
+
+.legend-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.legend-mark[data-g="female"] { color: var(--female); border-color: var(--female); }
+.legend-mark[data-g="male"]   { color: var(--male);   border-color: var(--male); }
+.legend-mark[data-g="unknown"]{ color: var(--text-dim); }
+
+.legend-not { margin: 0; font-size: var(--fs-xs); line-height: 1.5; }
+
+.map-ipucu {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+/* ==================================================================
+ * 13) DAR EKRAN
+ * ================================================================ */
+
+@media (max-width: 640px) {
+  .map-grid { --map-label: 56px; }
+  .map-rowlabel small { display: none; }
+  .map-scroll { max-height: 66vh; }
+  .map-title { font-size: var(--fs-md); }
+  .bulk-uygula { flex-direction: column; align-items: stretch; }
+  .bulk-uygula select,
+  .bulk-uygula .btn { width: 100%; }
+}
+
+/* ==================================================================
+ * 14) YAZDIRMA
+ *     Harita tek sayfaya sığsın: hücreler küçülür, kaydırma kutusu
+ *     açılır, süsler kalkar. Renkler kağıda basılsın diye
+ *     print-color-adjust: exact kullanılır.
+ * ================================================================ */
+
+@media print {
+  .map-scroll {
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0;
+  }
+
+  .map-grid {
+    --cell: 14px !important;
+    --map-label: 44px !important;
+    gap: 1px;
+    width: auto;
+    font-size: 7pt;
+  }
+
+  .map-grid,
+  .tree-cell,
+  .map-colhead,
+  .map-rowlabel,
+  .map-corner,
+  .map-road,
+  .map-legend,
+  .swatch {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .tree-cell {
+    font-size: 7pt;
+    border-width: .5pt;
+    box-shadow: none !important;   /* cinsiyet halkası yerine işaret basılır */
+  }
+
+  .tree-cell[data-g="female"] .tc-gender,
+  .tree-cell[data-g="male"] .tc-gender { font-size: 6pt; }
+
+  .tc-col,
+  .tc-flag,
+  .tc-tick { display: none !important; }
+
+  .map-rowlabel { box-shadow: none; }
+  .map-rowlabel b { font-size: 6.5pt; }
+  .map-rowlabel small { display: none; }
+  .map-colhead { font-size: 6pt; box-shadow: none; }
+
+  .map-corner,
+  .map-colhead,
+  .map-rowlabel { position: static; }
+
+  .map-durum,
+  .map-ipucu,
+  .legend-alt { display: none !important; }
+
+  .map-panel,
+  .map-head { break-inside: avoid; }
+
+  .map-legend { margin-top: 6pt; padding: 4pt; }
+  .legend-item { border: .5pt solid var(--border-strong); padding: 1pt 3pt; }
+  .map-summary { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* ==================================================================
+ * AĞAÇ EKLEME MODU
+ * Boş hücreler tıklanabilir "+" düğmesine dönüşür. Ekleme modunda
+ * ızgara kenarlardan +2 satır/sütun büyür (layout.js EKLEME_PAYI).
+ * ================================================================ */
+
+.map-grid.ekleme-mod {
+  outline: 2px dashed var(--brand);
+  outline-offset: 4px;
+  border-radius: var(--r-sm);
+}
+
+.add-cell {
+  width: var(--cell);
+  height: var(--cell);
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--cell) * 0.5);
+  line-height: 1;
+  color: var(--brand);
+  background: var(--surface-2);
+  border: 1px dashed var(--brand);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background .12s ease, transform .12s ease;
+}
+
+.add-cell:hover,
+.add-cell:focus-visible {
+  background: var(--brand);
+  color: var(--on-brand);
+  transform: scale(1.08);
+  z-index: 2;
+}
+
+.add-cell:focus-visible {
+  outline: 2px solid var(--brand-dark);
+  outline-offset: 1px;
+}
+
+/* Elle eklenmiş ağaç: sağ alt köşede küçük bir işaret */
+.tree-cell[data-manual="1"]::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--info);
+  box-shadow: 0 0 0 1px var(--surface);
+}
+
+@media print {
+  .map-grid.ekleme-mod { outline: none; }
+  .add-cell { display: none; }
+}
+
