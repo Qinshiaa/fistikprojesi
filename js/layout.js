@@ -230,6 +230,31 @@ export const BAHCE_SINIRI = 20;
 export const SIRA_SINIRI = 99;
 export const SUTUN_SINIRI = 99;
 
+/** Bahçe bilgisi seçenekleri (isteğe bağlı bilgi alanı) */
+export const SULAMA_SECENEKLERI = ["Belirlenmedi", "Sulu", "Kuru"];
+export const TOPRAK_SECENEKLERI = ["Belirlenmedi", "Killi", "Tınlı", "Kumlu", "Kayalı", "Diğer"];
+
+/**
+ * Bahçe bilgisini (`info`) temizler. İsteğe bağlıdır; eski kayıtlarda
+ * yoktur. Boş / anlamsız değerler atılır, hepsi boşsa undefined döner.
+ */
+function temizGardenInfo(ham) {
+  if (!ham || typeof ham !== "object" || Array.isArray(ham)) return undefined;
+  const sulama = SULAMA_SECENEKLERI.includes(ham.sulama) ? ham.sulama : "Belirlenmedi";
+  const toprak = TOPRAK_SECENEKLERI.includes(ham.toprak) ? ham.toprak : "Belirlenmedi";
+  const cesit = typeof ham.cesit === "string" ? ham.cesit.trim().slice(0, 40) : "";
+  const yilHam = Number(ham.yil);
+  const yil = Number.isInteger(yilHam) && yilHam >= 1900 && yilHam <= 2100 ? yilHam : null;
+  const not = typeof ham.not === "string" ? ham.not.trim().slice(0, 300) : "";
+  if (
+    sulama === "Belirlenmedi" && toprak === "Belirlenmedi" &&
+    !cesit && yil === null && !not
+  ) {
+    return undefined;
+  }
+  return { sulama, toprak, cesit, yil, not };
+}
+
 const BAHCE_KIMLIK_KALIBI = /^B[1-9]\d{0,2}$/;
 
 /**
@@ -308,6 +333,10 @@ export function validateGardenDef(ham) {
   // parsel taşımaz. Hata verilmez, diğer alanlar korunur.
   const tanim = { id, name, rows, cols, total, rowCounts, rowStarts, dir, roadAfterRow };
   if (field) tanim.field = field;
+
+  // İsteğe bağlı bahçe bilgisi (sulama, toprak, çeşit, dikim yılı, not).
+  const info = temizGardenInfo(ham.info);
+  if (info) tanim.info = info;
   return { tanim };
 }
 
@@ -346,11 +375,18 @@ export function gardenDefs() {
       dir: { ...g.dir }, roadAfterRow: g.roadAfterRow || 0
     };
     if (g.field) {
-      tanim.field = {
+      const f = {
         origin: { ...g.field.origin },
         corners: g.field.corners.map((c) => ({ ...c }))
       };
+      if (Array.isArray(g.field.roads) && g.field.roads.length) {
+        f.roads = g.field.roads.map((y) => ({
+          corners: (y.corners || []).map((c) => ({ ...c }))
+        }));
+      }
+      tanim.field = f;
     }
+    if (g.info) tanim.info = { ...g.info };
     return tanim;
   });
 }
@@ -396,11 +432,18 @@ export function setGardens(liste) {
       dir: g.dir, roadAfterRow: g.roadAfterRow || 0
     };
     if (g.field) {
-      o.field = {
+      const f = {
         origin: g.field.origin,
         corners: g.field.corners.map((c) => ({ ...c }))
       };
+      if (Array.isArray(g.field.roads) && g.field.roads.length) {
+        f.roads = g.field.roads.map((y) => ({
+          corners: (y.corners || []).map((c) => ({ ...c }))
+        }));
+      }
+      o.field = f;
     }
+    if (g.info) o.info = { ...g.info };
     return o;
   };
   const eskiImza = JSON.stringify(gardenDefs());

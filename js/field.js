@@ -8,9 +8,12 @@
  * importu YOKTUR.
  *
  * `field` şekli:
- *   { origin: { lat, lng }, corners: [{ lat, lng }, ...] }
+ *   { origin: { lat, lng }, corners: [{ lat, lng }, ...],
+ *     roads?: [{ corners: [{ lat, lng }, ...] }] }
  *   - origin: güneybatı köşe (en küçük lat, en küçük lng)
  *   - corners: sınır köşeleri (en az 3, en fazla 30)
+ *   - roads: isteğe bağlı yol alanları; her yol en az 3 köşeli bir
+ *     poligondur. Yol içine ağaç yerleştirilmez. Eski kayıtlarda yoktur.
  * Alan saklanmaz; her seferinde köşelerden hesaplanır.
  *
  * Yerel düzlem yaklaşımı (küçük bahçeler için yeterli):
@@ -24,6 +27,11 @@ export const FIELD_MAX_KOSE = 30;
 
 /** Yerel düzlemde en fazla kapsam (metre) */
 export const FIELD_MAX_MESAFE = 10000;
+
+/** Yol alanı sınırları */
+export const FIELD_MIN_YOL_KOSE = 3;
+export const FIELD_MAX_YOL = 20;
+export const FIELD_MAX_YOL_KOSE = 30;
 
 const METRE_KUZEY = 110540;
 const METRE_DOGU = 111320;
@@ -174,10 +182,65 @@ export function validateField(ham) {
     return { hata: "Bahçe sınırı geçersiz." };
   }
 
-  return {
-    field: {
-      origin: { lat: origin.lat, lng: origin.lng },
-      corners
+  // İsteğe bağlı yollar (`roads`): her biri en az 3 köşeli, alanı
+  // sıfırdan büyük bir poligondur. Eski kayıtlarda bulunmayabilir.
+  let roads;
+  if (ham.roads !== undefined && ham.roads !== null) {
+    if (!Array.isArray(ham.roads)) return { hata: "Yol sınırları geçersiz." };
+    if (ham.roads.length > FIELD_MAX_YOL) {
+      return { hata: `En fazla ${FIELD_MAX_YOL} yol işaretlenebilir.` };
     }
-  };
+    const temizYollar = [];
+    for (const yol of ham.roads) {
+      const koseHam = Array.isArray(yol) ? yol : (yol && Array.isArray(yol.corners) ? yol.corners : null);
+      if (!koseHam) return { hata: "Yol sınırı geçersiz." };
+      if (koseHam.length < FIELD_MIN_YOL_KOSE) {
+        return { hata: `Yol için en az ${FIELD_MIN_YOL_KOSE} nokta işaretleyin.` };
+      }
+      if (koseHam.length > FIELD_MAX_YOL_KOSE) {
+        return { hata: `Bir yolda en fazla ${FIELD_MAX_YOL_KOSE} nokta olabilir.` };
+      }
+      const kose = [];
+      for (const c of koseHam) {
+        if (!gecerliNoktaMi(c)) return { hata: "Yol sınırı geçersiz." };
+        kose.push({ lat: c.lat, lng: c.lng });
+      }
+      const yerelYol = kose.map((c) => fieldPointToLocal(c, origin));
+      for (const p of yerelYol) {
+        if (!sonluSayiMi(p.x) || !sonluSayiMi(p.y)) return { hata: "Yol sınırı geçersiz." };
+        if (Math.abs(p.x) > FIELD_MAX_MESAFE || Math.abs(p.y) > FIELD_MAX_MESAFE) {
+          return { hata: "Yol sınırı bahçeden çok uzakta." };
+        }
+      }
+      if (!(fieldAreaM2(yerelYol) > 0)) {
+        return { hata: "Yol sınırı geçersiz (alanı sıfır)." };
+      }
+      temizYollar.push({ corners: kose });
+    }
+    if (temizYollar.length) roads = temizYollar;
+  }
+
+  const field = { origin: { lat: origin.lat, lng: origin.lng }, corners };
+  if (roads) field.roads = roads;
+  return { field };
+}
+
+/**
+ * Sınırın yol poligonlarını yerel düzlem koordinatına ({x,y} metre) çevirir.
+ * Yol yoksa boş dizi döner.
+ * @param {{corners:Array<{lat:number,lng:number}>, roads?:Array<{corners:Array<{lat:number,lng:number}>}>}} field
+ * @returns {Array<Array<{x:number,y:number}>>}
+ */
+export function fieldRoadsLocal(field) {
+  const roads = Array.isArray(field?.roads) ? field.roads : [];
+  if (!roads.length) return [];
+  const { origin } = fieldToLocal(field);
+  const sonuc = [];
+  for (const yol of roads) {
+    const kose = Array.isArray(yol) ? yol : (yol && Array.isArray(yol.corners) ? yol.corners : []);
+    if (kose.length < 3) continue;
+    if (!kose.every((c) => gecerliNoktaMi(c))) continue;
+    sonuc.push(kose.map((c) => fieldPointToLocal(c, origin)));
+  }
+  return sonuc;
 }

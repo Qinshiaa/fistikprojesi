@@ -10,9 +10,11 @@ Yeni bahçe ekle** iki seçenek sunar:
 
 - **🛰️ Uydu haritasından ekle** — sihirbaz: uydu haritasında bahçenizi
   bulur, sınırını köşe köşe çizersiniz, ağaç aralığı / sıra aralığı /
-  sıra yönü / kenar boşluğunu girersiniz; ağaçların nereye düşeceğini
-  önizleyip kaydedersiniz. Ağaçlar otomatik dizilir ve her ağacın
-  konumu (`posX`/`posY`) saklanır.
+  sıra yönü / kenar boşluğunu, sıra hizalamasını (köşe / orta / en iyi
+  sığdır) ve yol payını girersiniz; bahçe içindeki yolları "Yol çiz"
+  moduyla işaretlersiniz. Ağaçlar otomatik dizilir (yol alanlarına ağaç
+  konmaz) ve her ağacın konumu (`posX`/`posY`) saklanır. İsteğe bağlı
+  bahçe bilgileri (sulama, toprak, çeşit, dikim yılı, not) da sorulur.
 - **🔲 Haritasız ekle** — sıra sayısı, sıradaki ağaç sayısı, yönler ve
   yol elle girilir. Haritasız bahçeye sonradan **🛰️ Uydu sınırı ekle**
   bağlantısıyla (`#/bahce/:id/uydu`) uydu sınırı eklenebilir; mevcut
@@ -72,7 +74,10 @@ yedekler "daha yeni sürüm" diye reddedilir.
 
 - **Yeni bahçe sihirbazı:** Uydu haritasında yer arama, "Konumumu bul",
   haritaya dokunarak sınır çizme (köşe sürükleme, geri al, temizle),
-  aralık ve sıra yönü ayarları, ağaç dizilimi önizlemesi ve kaydetme.
+  "🛣️ Yol çiz" moduyla bahçe içindeki yol alanlarını işaretleme,
+  aralık / sıra yönü / hizalama / yol payı ayarları, isteğe bağlı bahçe
+  bilgileri (sulama, toprak, çeşit, dikim yılı, not), ağaç dizilimi
+  önizlemesi ve kaydetme.
 - **Haritasız bahçe ve sonradan uydu sınırı:** Yeni bahçe eklerken
   "🔲 Haritasız ekle" seçilirse ölçüler elle girilir. Sonradan bahçenin
   "🛰️ Uydu sınırı ekle" bağlantısı (`#/bahce/:id/uydu`) açılıp sınır
@@ -81,7 +86,8 @@ yedekler "daha yeni sürüm" diye reddedilir.
   Esri World Imagery uydu haritasını, sınır poligonunu ve tüm ağaçları
   gösterir. Sahip, önce dokunduğu (seçtiği) ağacı sürükleyerek taşıyabilir (`posX`/`posY`), boş bir
   yere dokunarak `manual` ağaç ekleyebilir, elle eklediği ağacı onayla
-  silebilir ve sınır köşelerini düzenleyip kaydedebilir.
+  silebilir, sınır köşelerini ve yolları düzenleyip kaydedebilir. Yol
+  alanlarına ağaç eklenemez ve ağaçlar yol alanına taşınamaz.
 - **Harita:** Bahçenin gerçek yerleşimini ızgara olarak ekranda gösterir; her
   ağaç durumuna göre renklenir. Hücreye dokununca o ağacın kartı açılır.
   Izgara haritası `#/bahce/:id/izgara` adresinden her bahçede açılır; `field`
@@ -130,7 +136,11 @@ köşeleri **metre** cinsinden düzlem koordinatı olan bir poligondur
 mesajları (en az 3 köşe, ağaç/sıra aralığı 0,5–50 m, kenar payı, sıra yönü
 0–359, en fazla 999 ağaç, dizilim oluşmadı) ve `B1-S01-A01` kod kuralı
 korunur. Modülü uydu haritası sihirbazı (`#/bahce/yeni`) kullanır; sınır
-`js/field.js` ile coğrafi konumdan yerel metre düzlemine çevrilir.
+  `js/field.js` ile coğrafi konumdan yerel metre düzlemine çevrilir.
+  Dizilim `engeller` (yol poligonları) ve `hizalama` (kose / orta / eniyi)
+  seçeneklerini de destekler; yol içine ya da `engelPay` kadar yakınına
+  ağaç konmaz. Varsayılan hizalama eski davranışı (`kose`) korur.
+
 
 ## UYDU BAHÇE GÖRÜNÜMÜ (`#/bahce/:id`)
 
@@ -139,6 +149,11 @@ olmayan eski bahçelerde aynı rota ızgara haritasını açar. Izgara haritası
 `#/bahce/:id/izgara` adresinden her bahçede açılabilir; `field` varsa ızgara
 ekranının üstünde "🛰️ Uydu görünümü" bağlantısı görünür.
 
+- **Yol alanları:** Sınır kaydındaki `field.roads` dizisi, her biri en az
+  3 köşeli yol poligonlarını taşır. Uydu haritasında yollar turuncu
+  gösterilir; "Sınırı düzenle" ve uydu sınırı ekleme ekranında "Yol çiz"
+  modu ile eklenir/silinir. "Ağaç ekle" modunda yol üzerine dokunmak
+  engellenir; sürüklenen ağaç yol alanına bırakılamaz.
 - **Ağaç taşıma:** Sahip işaretleri sürükler; `store.setTreePosition(code, {x, y})`
   (arka uç `setTreePosition`) `posX`/`posY` değerini 2 ondalığa yuvarlayıp
   kalıcı yazar ve geçmişe "Harita konumu güncellendi" kaydı düşer.
@@ -274,7 +289,7 @@ Yedekleme Ayarlar ekranından yapılır.
   değiştirir.
 - **Geliştirici kuralı:** `sw.js` içindeki `CACHE_VERSION` değeri her
   dosya değişikliğinde **elle yükseltilir** (güncel sürüm
-  `s-firebase-siz-17`; ör. `s-firebase-siz-17` → `s-firebase-siz-18`). Aksi
+  `s-firebase-siz-19`; ör. `s-firebase-siz-19` → `s-firebase-siz-20`). Aksi
   halde tarayıcı eski kabuğu önbellekten vermeye devam eder.
 
 ---
@@ -414,10 +429,15 @@ alanına yazılmaz).
 Bahçe tanımı `id`, `name`, `rows`, `cols`, `rowCounts`, `rowStarts`,
 `dir` ve `roadAfterRow` alanlarından oluşur; `parcel` alanı taşımaz.
 Uydu haritası sihirbazıyla eklenen bahçelerde isteğe bağlı `field`
-alanı da bulunur: `{ origin: { lat, lng }, corners: [{ lat, lng }, ...] }`.
-Alan hesaplanır, saklanmaz; sınır en az 3, en fazla 30 köşedir ve en
-fazla 10 km kapsamındadır. Eski kayıtlarda `parcel` alanı varsa
-yüklenirken yok sayılır.
+alanı da bulunur: `{ origin: { lat, lng }, corners: [{ lat, lng }, ...],
+roads?: [{ corners: [{ lat, lng }, ...] }] }`. `roads` yalnız varsa yazılır;
+her yol en az 3, en fazla 30 köşedir (en fazla 20 yol). Alan hesaplanır,
+saklanmaz; sınır en az 3, en fazla 30 köşedir ve en fazla 10 km
+kapsamındadır. Bahçe tanımına isteğe bağlı `info` alanı eklenebilir:
+`{ sulama, toprak, cesit, yil, not }`; boş değerler atılır, eski
+kayıtlarda bulunmaz. Eski kayıtlarda `parcel` alanı varsa yüklenirken yok
+sayılır. `field.roads` ve `info` yedekte doğrulanarak korunur (yedek biçim
+sürümü v6 olarak kalır).
 
 ### Sabit listeler
 

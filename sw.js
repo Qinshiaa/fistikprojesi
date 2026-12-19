@@ -29,7 +29,7 @@
  * ================================================================ */
 
 /** Sürüm yükseltmek için bu değeri elle değiştirin. */
-const CACHE_VERSION = "s-firebase-siz-17";
+const CACHE_VERSION = "s-firebase-siz-19";
 
 /** Uygulama kabuğu önbelleği (sürüm değişince yenisi kurulur). */
 const KABUK_CACHE = `fistik-kabuk-${CACHE_VERSION}`;

@@ -1928,7 +1928,7 @@ export async function createGarden(def, noktalar) {
  * Geçmişe kayıt yazılmaz.
  *
  * @param {string} gardenId
- * @param {object} yeniField {origin:{lat,lng}, corners:[{lat,lng}]}
+ * @param {object} yeniField {origin:{lat,lng}, corners:[{lat,lng}], roads?:[{corners:[{lat,lng}]}]}
  * @returns {Promise<{garden:object, trees:number}>}
  */
 export async function saveField(gardenId, yeniField) {
@@ -1969,12 +1969,18 @@ export async function saveField(gardenId, yeniField) {
     }
   }
 
+  const yeniFieldTemiz = {
+    origin: { ...alanField.origin },
+    corners: alanField.corners.map((c) => ({ ...c }))
+  };
+  if (Array.isArray(alanField.roads) && alanField.roads.length) {
+    yeniFieldTemiz.roads = alanField.roads.map((yol) => ({
+      corners: (yol.corners || []).map((c) => ({ ...c }))
+    }));
+  }
   const yeniBahce = {
     ...bahce,
-    field: {
-      origin: { ...alanField.origin },
-      corners: alanField.corners.map((c) => ({ ...c }))
-    }
+    field: yeniFieldTemiz
   };
   const yeniListe = mevcutListe.map((g) =>
     g && g.id === gardenId ? yeniBahce : g

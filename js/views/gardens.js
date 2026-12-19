@@ -76,6 +76,28 @@ function bahcePanelHtml(bahceId, sayim) {
   const yol = g.roadAfterRow
     ? `<span class="badge">🚜 ${g.roadAfterRow}. sıradan sonra yol</span>`
     : "";
+  const uyduYolSayisi = Array.isArray(g.field?.roads) ? g.field.roads.length : 0;
+  const uyduYol = uyduYolSayisi
+    ? `<span class="badge">🛣️ ${uyduYolSayisi} yol</span>`
+    : "";
+  const bilgi = g.info || null;
+  const bilgiParcalari = [];
+  if (bilgi) {
+    if (bilgi.sulama && bilgi.sulama !== "Belirlenmedi") {
+      bilgiParcalari.push(`💧 Sulama: ${esc(bilgi.sulama)}`);
+    }
+    if (bilgi.toprak && bilgi.toprak !== "Belirlenmedi") {
+      bilgiParcalari.push(`🪨 Toprak: ${esc(bilgi.toprak)}`);
+    }
+    if (bilgi.cesit) bilgiParcalari.push(`🌰 Çeşit: ${esc(bilgi.cesit)}`);
+    if (bilgi.yil) bilgiParcalari.push(`📅 Dikim: ${esc(String(bilgi.yil))}`);
+  }
+  const bilgiHtml = bilgiParcalari.length
+    ? `<div class="row mb-3">${bilgiParcalari.map((x) => `<span class="badge">${x}</span>`).join("")}</div>`
+    : "";
+  const notHtml = bilgi?.not
+    ? `<p class="dim mb-3">${esc(bilgi.not)}</p>`
+    : "";
 
   return `
     <section class="panel" aria-labelledby="bahce-${attr(g.id)}">
@@ -107,7 +129,10 @@ function bahcePanelHtml(bahceId, sayim) {
         <span class="badge">⬅️ Sol: ${esc(g.dir.left)}</span>
         <span class="badge">➡️ Sağ: ${esc(g.dir.right)}</span>
         ${yol}
+        ${uyduYol}
       </div>
+      ${bilgiHtml}
+      ${notHtml}
 
       <button type="button" class="btn btn-primary btn-block btn-lg" data-nav="#/bahce/${attr(g.id)}">
         🗺️ ${esc(g.name)} haritasını aç

@@ -17,6 +17,12 @@
  *   - Kabul edilen noktalar sıra (v) ve sütun (u) sırasına göre
  *     numaralanır; sıra numarası yalnızca en az bir ağaç kabul eden
  *     v çizgisinde artar.
+ *   - Engeller (`engeller`: yol poligonları, yerel metre): içine ya da
+ *     `engelPay` kadar yakınına ağaç konmaz. Atlanan nokta sayısı
+ *     `engelAtlanan` olarak döner.
+ *   - Hizalama (`hizalama`): "kose" (eski davranış), "orta" (ızgarayı
+ *     kutuya ortalar) veya "eniyi" (birkaç kaydırmayı deneyip en çok
+ *     ağaç sığdıranı seçer).
  */
 
 /** Dikim aralığı ve kenar payı için alt / üst sınır (metre) */
@@ -25,6 +31,9 @@ export const BOSLUK_MAX = 50;
 
 /** Tek dizilimde üretilebilecek en fazla ağaç / satır / sütun */
 export const MAX_DIZILIM_NOKTA = 999;
+
+/** Yol/engel çevresinde varsayılan ağaç payı (metre) */
+export const ENGE_PAYI_VARSAYILAN = 0.5;
 
 const SIFIR_EPS = 1e-9;
 
@@ -91,6 +100,28 @@ export function noktaPoligondaMi(nokta, corners) {
 }
 
 /**
+ * Nokta engel poligonlarından birinin içinde ya da `pay` kadar
+ * yakınında mı? (yerel metre koordinatları)
+ * @param {{x:number,y:number}} nokta
+ * @param {Array<Array<{x:number,y:number}>|{corners:Array<{x:number,y:number}>}>} engeller
+ * @param {number} [pay]
+ * @returns {boolean}
+ */
+export function noktaEngellerdeMi(nokta, engeller, pay = 0) {
+  if (!nokta || !Array.isArray(engeller)) return false;
+  if (!sonluSayiMi(nokta.x) || !sonluSayiMi(nokta.y)) return false;
+  const p = sonluSayiMi(pay) && pay > 0 ? pay : 0;
+  for (const engel of engeller) {
+    const cs = Array.isArray(engel) ? engel : engel?.corners;
+    if (!Array.isArray(cs) || cs.length < 3) continue;
+    if (!cs.every((c) => c && sonluSayiMi(c.x) && sonluSayiMi(c.y))) continue;
+    if (noktaPoligondaMi(nokta, cs)) return true;
+    if (p > 0 && noktaKenarMesafesi(nokta, cs) < p - SIFIR_EPS) return true;
+  }
+  return false;
+}
+
+/**
  * Poligon ve ayarlardan otomatik ağaç konumlarını üretir.
  * @param {object} alan Poligon alanı: { corners, spacing, rowDir }
  *   Köşeler metre cinsinden düzlem koordinatıdır ({x, y}).
@@ -149,6 +180,37 @@ export function dizilimUret(alan, ayar) {
     margin = marginHam;
   }
 
+  // Yol / engel alanları (yerel metre poligonları)
+  const engeller = [];
+  const engelHam = Array.isArray(alan?.engeller)
+    ? alan.engeller
+    : (Array.isArray(kaynak.engeller) ? kaynak.engeller : []);
+  for (const e of engelHam) {
+    const cs = Array.isArray(e) ? e : e?.corners;
+    if (!Array.isArray(cs) || cs.length < 3) continue;
+    if (!cs.every((c) => c && sonluSayiMi(c.x) && sonluSayiMi(c.y))) continue;
+    engeller.push(cs);
+  }
+
+  let engelPay = ENGE_PAYI_VARSAYILAN;
+  const engelPayHam = spKaynak.engelPay !== undefined ? spKaynak.engelPay
+    : (kaynak.engelPay !== undefined ? kaynak.engelPay : alan?.engelPay);
+  if (engelPayHam !== null && engelPayHam !== undefined) {
+    if (!sonluSayiMi(engelPayHam) || engelPayHam < 0 || engelPayHam > 20) {
+      return { hata: "Yol payı 0 ile 20 metre arasında olmalı." };
+    }
+    engelPay = engelPayHam;
+  }
+
+  let hizalama = "kose";
+  const hizHam = kaynak.hizalama !== undefined ? kaynak.hizalama : alan?.hizalama;
+  if (hizHam !== null && hizHam !== undefined) {
+    if (!["kose", "orta", "eniyi"].includes(hizHam)) {
+      return { hata: "Sıra hizalaması geçersiz." };
+    }
+    hizalama = hizHam;
+  }
+
   const rad = (rowDir * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
@@ -166,32 +228,82 @@ export function dizilimUret(alan, ayar) {
     if (v > vMax) vMax = v;
   }
 
-  const vAdet = Math.floor((vMax - vMin) / row + SIFIR_EPS) + 1;
-  const uAdet = Math.floor((uMax - uMin) / tree + SIFIR_EPS) + 1;
+  const genislikU = uMax - uMin;
+  const genislikV = vMax - vMin;
+
+  /** Verilen kaydırmayla (u,v) ızgarasını üretir. */
+  function izgaraUret(offU, offV) {
+    const uAdet = Math.floor((genislikU - offU) / tree + SIFIR_EPS) + 1;
+    const vAdet = Math.floor((genislikV - offV) / row + SIFIR_EPS) + 1;
+    const satirlar = [];
+    let adet = 0;
+    let engelAtlanan = 0;
+    if (uAdet < 1 || vAdet < 1) return { satirlar, adet, engelAtlanan };
+
+    for (let vi = 0; vi < vAdet; vi++) {
+      const v = vMin + offV + vi * row;
+      const satir = [];
+      for (let ui = 0; ui < uAdet; ui++) {
+        const u = uMin + offU + ui * tree;
+        const x = u * cos - v * sin;
+        const y = u * sin + v * cos;
+        const nokta = { x, y };
+        if (!noktaPoligondaMi(nokta, corners)) continue;
+        if (margin > 0 && noktaKenarMesafesi(nokta, corners) < margin - SIFIR_EPS) continue;
+        if (engeller.length && noktaEngellerdeMi(nokta, engeller, engelPay)) {
+          engelAtlanan++;
+          continue;
+        }
+        satir.push(nokta);
+      }
+      if (satir.length) {
+        satirlar.push(satir);
+        adet += satir.length;
+        if (adet > MAX_DIZILIM_NOKTA) break;
+      }
+    }
+    return { satirlar, adet, engelAtlanan };
+  }
+
+  // Ortalanmış kaydırma: kutuya sığan tam ızgarayı iki yana eşit dağıtır.
+  const ortaU = Math.max(0, (genislikU - Math.floor(genislikU / tree + SIFIR_EPS) * tree) / 2);
+  const ortaV = Math.max(0, (genislikV - Math.floor(genislikV / row + SIFIR_EPS) * row) / 2);
+
+  let secim = null;
+  if (hizalama === "orta") {
+    secim = izgaraUret(ortaU, ortaV);
+  } else if (hizalama === "eniyi") {
+    // Birkaç kaydırmayı dene, en çok ağaç sığdıranı seç. Eşitlikte
+    // ortalanmış olan tercih edilir.
+    const adaylarU = [];
+    const adaylarV = [];
+    for (const f of [ortaU, 0, 0.25 * tree, 0.5 * tree, 0.75 * tree]) {
+      if (!adaylarU.some((x) => Math.abs(x - f) < 1e-6)) adaylarU.push(f);
+    }
+    for (const f of [ortaV, 0, 0.25 * row, 0.5 * row, 0.75 * row]) {
+      if (!adaylarV.some((x) => Math.abs(x - f) < 1e-6)) adaylarV.push(f);
+    }
+    for (const offU of adaylarU) {
+      for (const offV of adaylarV) {
+        const deneme = izgaraUret(offU, offV);
+        if (!secim || deneme.adet > secim.adet) secim = deneme;
+      }
+    }
+  } else {
+    secim = izgaraUret(0, 0);
+  }
+
+  if (secim.adet > MAX_DIZILIM_NOKTA) {
+    return { hata: "Dizilim en fazla 999 ağaç üretebilir; aralıkları büyütün." };
+  }
 
   const noktalar = [];
   let sira = 0;
-
-  for (let vi = 0; vi < vAdet; vi++) {
-    const v = vMin + vi * row;
-    const satirNoktalari = [];
-    for (let ui = 0; ui < uAdet; ui++) {
-      const u = uMin + ui * tree;
-      const x = u * cos - v * sin;
-      const y = u * sin + v * cos;
-      const nokta = { x, y };
-      if (!noktaPoligondaMi(nokta, corners)) continue;
-      if (margin > 0 && noktaKenarMesafesi(nokta, corners) < margin - SIFIR_EPS) continue;
-      satirNoktalari.push(nokta);
-    }
-    if (!satirNoktalari.length) continue;
+  for (const satirNoktalari of secim.satirlar) {
     sira++;
     let sutun = 0;
     for (const n of satirNoktalari) {
       sutun++;
-      if (noktalar.length >= MAX_DIZILIM_NOKTA) {
-        return { hata: "Dizilim en fazla 999 ağaç üretebilir; aralıkları büyütün." };
-      }
       noktalar.push({
         x: ikiOndalik(n.x),
         y: ikiOndalik(n.y),
@@ -206,7 +318,7 @@ export function dizilimUret(alan, ayar) {
       hata: "Bu parsel ve ayarlarla dizilim oluşmadı; aralıkları veya kenar payını değiştirin."
     };
   }
-  return { noktalar };
+  return { noktalar, engelAtlanan: secim.engelAtlanan, hizalama };
 }
 
 /**

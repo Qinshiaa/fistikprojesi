@@ -15,7 +15,7 @@ export default function render(container) {
       <section class="panel yd-kart">
         <div class="panel-head"><h2>Hızlı Başlangıç</h2></div>
         <ol class="yd-liste">
-          <li><strong>Bahçeler:</strong> Yeni bahçe ekleyin; uydu görüntüsü üzerinden sınır çizin veya hazır ızgara düzeni kullanın.</li>
+          <li><strong>Bahçeler:</strong> Yeni bahçe ekleyin; uydu görüntüsü üzerinden sınırı ve varsa yolları çizin veya hazır ızgara düzeni kullanın. Yol alanlarına ağaç yerleşmez.</li>
           <li><strong>Harita:</strong> Sıra ve ağaçlara tıklayın. Ağaca tıklayınca ağaç kartı açılır; sağ paneldeki “Detaylı Kart” da aynı kartı açar.</li>
           <li><strong>Ağaç Kartı:</strong> Cinsiyet, durum, aşı ve ürün bilgisini tek dokunuşla güncelleyin; not ve fotoğraf ekleyin.</li>
           <li><strong>Ağaçlar:</strong> Tüm ağaçları arayın, filtreleyin, CSV indirin ve toplu güncelleme yapın.</li>

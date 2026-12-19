@@ -117,10 +117,14 @@ devam eder.
 
 Bahçeyi kaydettikten sonra `#/bahce/<id>` (ör. `#/bahce/B1`) uydu
 görünümünü açar: sınır poligonu ve ağaç işaretleri Esri uydu görüntüsü
-üzerinde görünür. Ağaçları sürükleyerek taşıyabilir, "➕ Ağaç ekle" ile
+üzerinde görünür. Önce dokunduğunuz ağacı sürükleyerek taşıyabilir, "➕ Ağaç ekle" ile
 boş bir yere dokunarak elle ağaç ekleyebilir, elle eklediğiniz ağacı
-onayla silebilir ve "✏️ Sınırı düzenle" ile köşeleri düzenleyip
-"💾 Sınırı kaydet" ile kaydedebilirsiniz. Sınır kaydı ağaçları yeniden
+onayla silebilir ve "✏️ Sınırı düzenle" ile köşeleri ve yolları düzenleyip
+"💾 Sınırı kaydet" ile kaydedebilirsiniz. Sihirbazda ve sınır ekleme/
+düzenleme ekranında "🛣️ Yol çiz" moduyla bahçe içindeki yol alanları
+işaretlenir; bu alanlara ağaç konmaz. Sihirbaz ayrıca sıra hizalaması,
+yol payı ve isteğe bağlı bahçe bilgilerini (sulama, toprak, çeşit,
+dikim yılı, not) sorar. Sınır kaydı ağaçları yeniden
 dizmaz; yalnız konumu kayıtlı (`posX`/`posY`) ağaçları yeni sınır
 başlangıcına göre kaydırır. Bu işlemler `store.setTreePosition` ve
 `store.saveField` (arka uçta aynı adlı fonksiyonlar) üzerinden yapılır.
@@ -180,8 +184,8 @@ Bozuk ya da yanlış biçimli dosya reddedilir; mevcut verinize dokunulmaz.
 
 1. Değişen dosyaları güncelleyin (ör. `js/`, `css/`, `index.html`).
 2. `sw.js` içindeki `CACHE_VERSION` değerini **elle** yükseltin
-   (güncel sürüm `s-firebase-siz-13`; ör. `s-firebase-siz-13` →
-   `s-firebase-siz-14`).
+   (güncel sürüm `s-firebase-siz-19`; ör. `s-firebase-siz-19` →
+   `s-firebase-siz-19`).
 3. Dosyaları sunucuya/barındırmaya yükleyin.
 4. Kullanıcı uygulamayı açtığında yeni service worker kurulur ve sayfa
    **"Yeni sürüm hazır — Güncelle"** sorusunu gösterir.

@@ -23,8 +23,11 @@ import {
 } from "../layout.js";
 import {
   fieldToLocal, localToField, fieldPointToLocal, validateField, fieldAreaM2,
-  FIELD_MIN_KOSE, FIELD_MAX_KOSE, FIELD_MAX_MESAFE
+  fieldRoadsLocal,
+  FIELD_MIN_KOSE, FIELD_MAX_KOSE, FIELD_MAX_MESAFE,
+  FIELD_MIN_YOL_KOSE, FIELD_MAX_YOL, FIELD_MAX_YOL_KOSE
 } from "../field.js";
+import { noktaEngellerdeMi, ENGE_PAYI_VARSAYILAN } from "../planting.js";
 
 /** Esri World Imagery karo adresi (sihirbazla aynı) */
 const KARO_ADRESI =
@@ -127,6 +130,9 @@ export default function render(container, params = {}) {
     ekleme: false,
     duzenleme: false,
     taslak: null,          // [{lat, lng}] sınır düzenleme taslağı
+    yollar: [],            // [{corners:[{lat,lng}]}] yol alanları (kayıtlı/taslak)
+    yolAktif: [],          // [{lat, lng}] çizilmekte olan yol
+    mod: "sinir",          // "sinir" | "yol"
     islemde: false,
     yokEdildi: false
   };
@@ -157,7 +163,18 @@ export default function render(container, params = {}) {
         </div>
         <p class="fm-mod-bilgi" id="fmModBilgi" role="status" hidden></p>
         <div class="fm-duzenle-bar" id="fmDuzenleBar" hidden>
-          <span class="dim">Köşeleri sürükleyin; eklemek için sınıra dokunun.</span>
+          <div class="btn-row fm-mod-secim" role="group" aria-label="Düzenleme modu">
+            <button type="button" class="btn btn-sm fm-mod-btn fm-aktif" id="fmModSinir" aria-pressed="true">🔲 Sınır</button>
+            <button type="button" class="btn btn-sm fm-mod-btn" id="fmModYol" aria-pressed="false">🛣️ Yol çiz</button>
+          </div>
+          <span class="dim" id="fmDuzenleIpucu">Köşeleri sürükleyin; eklemek için sınıra dokunun.</span>
+          <div class="btn-row" id="fmDSinirAraclar"></div>
+          <div class="btn-row hidden" id="fmDYolAraclar">
+            <button type="button" class="btn btn-sm btn-primary" id="fmDYolBitir">✔ Yolu bitir</button>
+            <button type="button" class="btn btn-sm" id="fmDYolGeriAl">↶ Son noktayı geri al</button>
+            <button type="button" class="btn btn-sm" id="fmDYolSil">🗑️ Son yolu sil</button>
+            <button type="button" class="btn btn-sm" id="fmDYolTemizle">🧹 Yolları temizle</button>
+          </div>
           <div class="btn-row">
             <button type="button" class="btn btn-sm" id="fmIptalBtn">İptal</button>
             <button type="button" class="btn btn-primary btn-sm" id="fmKaydetBtn">💾 Sınırı kaydet</button>
@@ -177,13 +194,31 @@ export default function render(container, params = {}) {
         </form>
         <button type="button" class="btn mt-3" id="fmKonumBtn">📍 Konumumu bul</button>
         <div id="fmSonuclar" class="gw-sonuclar" aria-live="polite"></div>
+        <div class="btn-row mt-3 fm-mod-secim" role="group" aria-label="Çizim modu">
+          <button type="button" class="btn btn-sm fm-mod-btn fm-aktif" id="fmKModSinir" aria-pressed="true">🔲 Bahçe sınırı</button>
+          <button type="button" class="btn btn-sm fm-mod-btn" id="fmKModYol" aria-pressed="false">🛣️ Yol çiz</button>
+        </div>
+        <div id="fmKSinirAraclar">
+          <p class="field-hint">Haritada bahçenizin köşelerine dokunarak sınırı çizin. Köşeleri sürükleyerek düzeltebilirsiniz.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" id="fmGeriAlBtn">↶ Son köşeyi geri al</button>
+            <button type="button" class="btn btn-sm" id="fmTemizleBtn">🗑️ Sınırı temizle</button>
+          </div>
+        </div>
+        <div id="fmKYolAraclar" class="hidden">
+          <p class="field-hint">Bahçenin içinden geçen yolun kenarlarına sırayla dokunun. En az ${FIELD_MIN_YOL_KOSE} noktadan sonra “Yolu bitir”e basın. Yol alanına ağaç konulmaz.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm btn-primary" id="fmKYolBitir">✔ Yolu bitir</button>
+            <button type="button" class="btn btn-sm" id="fmKYolGeriAl">↶ Son noktayı geri al</button>
+            <button type="button" class="btn btn-sm" id="fmKYolSil">🗑️ Son yolu sil</button>
+            <button type="button" class="btn btn-sm" id="fmKYolTemizle">🧹 Yolları temizle</button>
+          </div>
+        </div>
         <p class="fm-bilgi" id="fmKurulumBilgi" aria-live="polite"></p>
         <div class="btn-row mt-3">
-          <button type="button" class="btn btn-sm" id="fmGeriAlBtn">↶ Son köşeyi geri al</button>
-          <button type="button" class="btn btn-sm" id="fmTemizleBtn">🗑️ Sınırı temizle</button>
           <button type="button" class="btn btn-primary btn-sm" id="fmKurulumKaydetBtn">💾 Sınırı kaydet</button>
         </div>
-        <p class="field-hint mt-3">Uydu görüntüsü ve yer arama için internet gerekir. Önce yeri bulun, sonra haritada bahçenizin köşelerine dokunun.</p>`
+        <p class="field-hint mt-3">Uydu görüntüsü ve yer arama için internet gerekir. Önce yeri bulun, sınırı (ve varsa yolu) çizin.</p>`
         : `<p class="dim">Bu bahçenin uydu sınırı yok. Sınır eklemek için bahçe sahibi olmalısınız.</p>`}
       </div>` : ""}
 
@@ -215,7 +250,24 @@ export default function render(container, params = {}) {
     kurulumBilgi: container.querySelector("#fmKurulumBilgi"),
     geriAlBtn: container.querySelector("#fmGeriAlBtn"),
     temizleBtn: container.querySelector("#fmTemizleBtn"),
-    kurulumKaydetBtn: container.querySelector("#fmKurulumKaydetBtn")
+    kurulumKaydetBtn: container.querySelector("#fmKurulumKaydetBtn"),
+    kModSinir: container.querySelector("#fmKModSinir"),
+    kModYol: container.querySelector("#fmKModYol"),
+    kSinirAraclar: container.querySelector("#fmKSinirAraclar"),
+    kYolAraclar: container.querySelector("#fmKYolAraclar"),
+    kYolBitir: container.querySelector("#fmKYolBitir"),
+    kYolGeriAl: container.querySelector("#fmKYolGeriAl"),
+    kYolSil: container.querySelector("#fmKYolSil"),
+    kYolTemizle: container.querySelector("#fmKYolTemizle"),
+    modSinir: container.querySelector("#fmModSinir"),
+    modYol: container.querySelector("#fmModYol"),
+    dSinirAraclar: container.querySelector("#fmDSinirAraclar"),
+    dYolAraclar: container.querySelector("#fmDYolAraclar"),
+    dYolBitir: container.querySelector("#fmDYolBitir"),
+    dYolGeriAl: container.querySelector("#fmDYolGeriAl"),
+    dYolSil: container.querySelector("#fmDYolSil"),
+    dYolTemizle: container.querySelector("#fmDYolTemizle"),
+    duzenleIpucu: container.querySelector("#fmDuzenleIpucu")
   };
 
   /* ================================================================
@@ -256,6 +308,7 @@ export default function render(container, params = {}) {
 
   const agacKatmani = L.layerGroup().addTo(map);
   const koseKatmani = L.layerGroup().addTo(map);
+  const yolKatmani = L.layerGroup().addTo(map);
   let poligon = null;
   let koseIsaretleri = [];
   const isaretler = new Map();     // code → L.Marker
@@ -320,6 +373,152 @@ export default function render(container, params = {}) {
     try {
       map.fitBounds(L.latLngBounds(sinirlar), { padding: [24, 24], maxZoom: 19 });
     } catch { /* önemsiz */ }
+  }
+
+  /* ================================================================
+   * YOL ALANLARI
+   * ================================================================ */
+
+  function yolKopya(liste) {
+    if (!Array.isArray(liste)) return [];
+    return liste
+      .map((yol) => (Array.isArray(yol) ? yol : yol?.corners))
+      .filter((cs) => Array.isArray(cs) && cs.length >= 3)
+      .map((cs) => ({ corners: cs.map((c) => ({ lat: c.lat, lng: c.lng })) }));
+  }
+
+  function yollarKayitli() {
+    return yolKopya(gecerliField().roads);
+  }
+
+  /** Kayıtlı/taslak yolları ve çizilmekte olan yolu haritaya çizer. */
+  function yollariCiz() {
+    yolKatmani.clearLayers();
+    if (state.kurulum || state.duzenleme) {
+      for (const yol of state.yollar) {
+        const ll = (yol.corners || []).map((c) => [c.lat, c.lng]);
+        if (ll.length >= 3) {
+          L.polygon(ll, { className: "fm-yol", interactive: false }).addTo(yolKatmani);
+        }
+      }
+      const aktif = state.yolAktif.map((c) => [c.lat, c.lng]);
+      if (aktif.length >= 2) {
+        L.polyline(aktif, { className: "fm-yol-taslak", interactive: false }).addTo(yolKatmani);
+      }
+      if (aktif.length) {
+        L.circleMarker(aktif[aktif.length - 1], {
+          radius: 4, className: "fm-yol-nokta", interactive: false, weight: 2
+        }).addTo(yolKatmani);
+      }
+    } else {
+      for (const yol of yollarKayitli()) {
+        const ll = yol.corners.map((c) => [c.lat, c.lng]);
+        L.polygon(ll, { className: "fm-yol", interactive: false }).addTo(yolKatmani);
+      }
+    }
+  }
+
+  /** Kurulum/düzenleme modu düğmelerini ve panelleri eşitler. */
+  function moduAyarla(mod) {
+    state.mod = mod === "yol" ? "yol" : "sinir";
+    const sinirMi = state.mod === "sinir";
+    for (const [a, b] of [[el.kModSinir, el.kModYol], [el.modSinir, el.modYol]]) {
+      if (!a || !b) continue;
+      a.classList.toggle("fm-aktif", sinirMi);
+      b.classList.toggle("fm-aktif", !sinirMi);
+      a.setAttribute("aria-pressed", String(sinirMi));
+      b.setAttribute("aria-pressed", String(!sinirMi));
+    }
+    for (const [p, g] of [[el.kSinirAraclar, el.kYolAraclar], [el.dSinirAraclar, el.dYolAraclar]]) {
+      if (!p || !g) continue;
+      p.classList.toggle("hidden", !sinirMi);
+      g.classList.toggle("hidden", sinirMi);
+    }
+    if (el.duzenleIpucu) {
+      el.duzenleIpucu.textContent = sinirMi
+        ? "Köşeleri sürükleyin; eklemek için sınıra dokunun."
+        : "Yolun kenarlarına sırayla dokunun; “Yolu bitir” ile tamamlayın.";
+    }
+    el.harita.classList.toggle("fm-imlec-yol", !sinirMi && (state.kurulum || state.duzenleme));
+    if (state.mod === "yol") state.seciliKose = null;
+    if (state.duzenleme) {
+      koseIsaretleriniKur();
+      poligonCizDuzenle();
+      if (state.mod === "yol") bilgiGuncelle();
+    } else if (state.kurulum) {
+      koseIsaretleriniKur();
+    }
+    yollariCiz();
+    if (state.kurulum) kurulumBilgiGuncelle();
+  }
+
+  function yolNoktaEkle(latlng) {
+    if (state.yolAktif.length >= FIELD_MAX_YOL_KOSE) {
+      toast(`Bir yolda en fazla ${FIELD_MAX_YOL_KOSE} nokta olabilir. “Yolu bitir”e basın.`, "warn");
+      return;
+    }
+    state.yolAktif.push({ lat: latlng.lat, lng: latlng.lng });
+    yollariCiz();
+    if (state.kurulum) kurulumBilgiGuncelle();
+  }
+
+  /** Çizilmekte olan yolu tamamlar; 3'ten az nokta varsa tamamlamaz. */
+  function yoluBitir(sessiz = false) {
+    if (state.yolAktif.length < FIELD_MIN_YOL_KOSE) {
+      if (state.yolAktif.length && !sessiz) {
+        toast(`Yol için en az ${FIELD_MIN_YOL_KOSE} nokta işaretleyin.`, "warn");
+      }
+      return false;
+    }
+    if (state.yollar.length >= FIELD_MAX_YOL) {
+      if (!sessiz) toast(`En fazla ${FIELD_MAX_YOL} yol işaretlenebilir.`, "warn");
+      return false;
+    }
+    state.yollar.push({
+      corners: state.yolAktif.map((c) => ({ lat: c.lat, lng: c.lng }))
+    });
+    state.yolAktif = [];
+    yollariCiz();
+    if (state.kurulum) kurulumBilgiGuncelle();
+    if (!sessiz) toast(`Yol eklendi (${state.yollar.length} yol).`, "ok");
+    return true;
+  }
+
+  /** Kayıt veya mod değişimi öncesi yarım kalan yolu kapatır. */
+  function aktifYoluKapat() {
+    if (!state.yolAktif.length) return;
+    if (state.yolAktif.length >= FIELD_MIN_YOL_KOSE) {
+      yoluBitir(true);
+    } else {
+      state.yolAktif = [];
+      yollariCiz();
+      toast("Yarım kalan yol iptal edildi.", "info");
+    }
+  }
+
+  function yolGeriAl() {
+    if (!state.yolAktif.length) return;
+    state.yolAktif.pop();
+    yollariCiz();
+    if (state.kurulum) kurulumBilgiGuncelle();
+  }
+
+  function sonYoluSil() {
+    if (!state.yollar.length) {
+      toast("Silinecek yol yok.", "info");
+      return;
+    }
+    state.yollar.pop();
+    yollariCiz();
+    if (state.kurulum) kurulumBilgiGuncelle();
+  }
+
+  function yollariTemizle() {
+    if (!state.yollar.length && !state.yolAktif.length) return;
+    state.yollar = [];
+    state.yolAktif = [];
+    yollariCiz();
+    if (state.kurulum) kurulumBilgiGuncelle();
   }
 
   /* ================================================================
@@ -408,16 +607,18 @@ export default function render(container, params = {}) {
     const noktalar = state.taslak.map((c) => [c.lat, c.lng]);
     poligon = L.polygon(noktalar, {
       className: "fm-sinir fm-sinir-duzenle",
-      interactive: true
+      interactive: state.mod === "sinir"
     });
-    poligon.on("click", kenaraTikla);
+    if (state.mod === "sinir") poligon.on("click", kenaraTikla);
     poligon.addTo(map);
   }
 
   function koseIsaretleriniKur() {
     koseKatmani.clearLayers();
     koseIsaretleri = [];
-    if (!state.taslak) return;
+    // Yol modunda köşe işaretleri gizlenir; yol noktası sınıra denk gelse
+    // bile tıklama engellenmez.
+    if (!state.taslak || state.mod === "yol") return;
 
     state.taslak.forEach((nokta, i) => {
       const ikon = L.divIcon({
@@ -428,7 +629,7 @@ export default function render(container, params = {}) {
       });
       const marker = L.marker([nokta.lat, nokta.lng], {
         icon: ikon,
-        draggable: true,
+        draggable: state.mod === "sinir",
         title: `Köşe ${i + 1}`
       });
 
@@ -612,6 +813,16 @@ export default function render(container, params = {}) {
       const x = Math.min(FIELD_MAX_MESAFE, Math.max(0, p.x));
       const y = Math.min(FIELD_MAX_MESAFE, Math.max(0, p.y));
 
+      const engeller = fieldRoadsLocal(gecerliField());
+      if (noktaEngellerdeMi({ x, y }, engeller, ENGE_PAYI_VARSAYILAN)) {
+        marker.setLatLng(eskiKonum);
+        marker._fmKonum = eskiKonum;
+        marker._fmEskiKonum = eskiKonum;
+        toast(`${code} yol alanına taşınamaz.`, "warn");
+        if (state.secili === code) bilgiGuncelle();
+        return;
+      }
+
       try {
         await store.setTreePosition(code, { x, y });
         marker._fmKonum = marker.getLatLng();
@@ -708,10 +919,13 @@ export default function render(container, params = {}) {
     if (yeni === state.duzenleme) return;
 
     if (yeni && state.ekleme) eklemeAyarla(false);
+    if (yeni) aktifYoluKapat();
 
     state.duzenleme = yeni;
     state.secili = null;
     state.seciliKose = null;
+    state.yolAktif = [];
+    state.mod = "sinir";
 
     if (el.duzenleBtn) {
       el.duzenleBtn.classList.toggle("fm-aktif", state.duzenleme);
@@ -721,16 +935,18 @@ export default function render(container, params = {}) {
 
     if (state.duzenleme) {
       state.taslak = gecerliField().corners.map((c) => ({ lat: c.lat, lng: c.lng }));
+      state.yollar = yollarKayitli();
       poligonCizDuzenle();
       koseIsaretleriniKur();
       fitSinir();
     } else {
       state.taslak = null;
+      state.yollar = yollarKayitli();
       koseKatmani.clearLayers();
       koseIsaretleri = [];
       poligonCizNormal();
     }
-
+    moduAyarla("sinir");
     suruklemeAyarla();
     seciliSiniflariniGuncelle();
     bilgiGuncelle();
@@ -745,10 +961,12 @@ export default function render(container, params = {}) {
       if (c.lat < enKucukLat) enKucukLat = c.lat;
       if (c.lng < enKucukLng) enKucukLng = c.lng;
     }
+    aktifYoluKapat();
     const ham = {
       origin: { lat: enKucukLat, lng: enKucukLng },
       corners: state.taslak.map((c) => ({ lat: c.lat, lng: c.lng }))
     };
+    if (state.yollar.length) ham.roads = state.yollar;
     const dog = validateField(ham);
     if (dog.hata) {
       toast(dog.hata, "err");
@@ -758,6 +976,9 @@ export default function render(container, params = {}) {
     state.islemde = true;
     try {
       await store.saveField(id, dog.field);
+      state.yollar = yolKopya(dog.field.roads);
+      state.yolAktif = [];
+      yollariCiz();
       // Bahçe yayını ekranın yeniden çizilmesine yol açtıysa bu görünüm
       // temizlenmiş olur; kaldırılmış haritaya dokunmadan yalnız bildir.
       if (state.yokEdildi) {
@@ -804,17 +1025,22 @@ export default function render(container, params = {}) {
       if (c.lat < enKucukLat) enKucukLat = c.lat;
       if (c.lng < enKucukLng) enKucukLng = c.lng;
     }
-    return validateField({
+    const ham = {
       origin: { lat: enKucukLat, lng: enKucukLng },
       corners: t.map((c) => ({ lat: c.lat, lng: c.lng }))
-    });
+    };
+    if (state.yollar.length) ham.roads = state.yollar;
+    return validateField(ham);
   }
 
   function kurulumBilgiGuncelle() {
     if (!state.kurulum || !el.kurulumBilgi) return;
     const t = state.taslak || [];
     const dog = kurulumTaslakDogrula();
-    let metin = `Köşe: ${t.length} / ${FIELD_MAX_KOSE}`;
+    let metin = `Köşe: ${t.length} / ${FIELD_MAX_KOSE} · Yol: ${state.yollar.length} / ${FIELD_MAX_YOL}`;
+    if (state.yolAktif.length) {
+      metin += ` · Çizilen yol noktası: ${state.yolAktif.length} / ${FIELD_MAX_YOL_KOSE}`;
+    }
     if (!dog.hata && dog.field) {
       const alan = fieldAreaM2(fieldToLocal(dog.field).corners);
       metin += ` · Alan: ${sayiYaz(alan)} m² (${sayiYaz(alan / 1000)} dönüm)`;
@@ -891,6 +1117,7 @@ export default function render(container, params = {}) {
 
   async function kurulumKaydet() {
     if (!sahip || !state.kurulum || state.islemde) return;
+    aktifYoluKapat();
     const dog = kurulumTaslakDogrula();
     if (dog.hata) {
       toast(dog.hata, "err");
@@ -900,7 +1127,13 @@ export default function render(container, params = {}) {
     kurulumBilgiGuncelle();
     try {
       await store.saveField(id, dog.field);
-      toast("Uydu sınırı eklendi.", "ok");
+      state.yollar = yolKopya(dog.field.roads);
+      yollariCiz();
+      const yolSayisi = state.yollar.length;
+      toast(
+        yolSayisi ? `Uydu sınırı eklendi (${yolSayisi} yol).` : "Uydu sınırı eklendi.",
+        "ok"
+      );
     } catch (err) {
       toast(err?.message || "Sınır kaydedilemedi.", "err");
     } finally {
@@ -914,18 +1147,33 @@ export default function render(container, params = {}) {
    * ================================================================ */
 
   map.on("click", async (e) => {
+    const hedef = e.originalEvent?.target;
+    const koseUstunde = hedef && typeof hedef.closest === "function" &&
+      hedef.closest(".fm-kose-icon");
+
+    if ((state.kurulum || state.duzenleme) && state.mod === "yol") {
+      if (!sahip || state.islemde) return;
+      if (hedef && typeof hedef.closest === "function" && hedef.closest(".fm-agac-icon")) return;
+      yolNoktaEkle(e.latlng);
+      return;
+    }
+
     if (state.kurulum) {
-      if (sahip && !state.islemde) kurulumNoktaEkle(e.latlng);
+      if (sahip && !state.islemde && !koseUstunde) kurulumNoktaEkle(e.latlng);
       return;
     }
     if (!sahip || !state.ekleme || state.duzenleme || state.islemde) return;
 
-    const hedef = e.originalEvent?.target;
     if (hedef && typeof hedef.closest === "function" &&
         hedef.closest(".fm-agac-icon, .fm-kose-icon")) return;
 
     const yerel = gecerliYerel();
     const p = fieldPointToLocal(e.latlng, yerel.origin);
+
+    if (noktaEngellerdeMi(p, fieldRoadsLocal(gecerliField()), ENGE_PAYI_VARSAYILAN)) {
+      toast("Yol alanına ağaç eklenemez. Başka bir yer seçin.", "warn");
+      return;
+    }
 
     let kod = null;
     const satir = maxRows(id, { ekleme: true });
@@ -967,6 +1215,12 @@ export default function render(container, params = {}) {
       fitSinir();
     });
     el.kaydetBtn?.addEventListener("click", () => { sinirKaydet(); });
+    el.modSinir?.addEventListener("click", () => moduAyarla("sinir"));
+    el.modYol?.addEventListener("click", () => moduAyarla("yol"));
+    el.dYolBitir?.addEventListener("click", () => yoluBitir());
+    el.dYolGeriAl?.addEventListener("click", yolGeriAl);
+    el.dYolSil?.addEventListener("click", sonYoluSil);
+    el.dYolTemizle?.addEventListener("click", yollariTemizle);
   }
 
   if (sahip && kurulum) {
@@ -1021,6 +1275,12 @@ export default function render(container, params = {}) {
       kurulumCiz();
     });
     el.kurulumKaydetBtn?.addEventListener("click", () => { kurulumKaydet(); });
+    el.kModSinir?.addEventListener("click", () => moduAyarla("sinir"));
+    el.kModYol?.addEventListener("click", () => moduAyarla("yol"));
+    el.kYolBitir?.addEventListener("click", () => yoluBitir());
+    el.kYolGeriAl?.addEventListener("click", yolGeriAl);
+    el.kYolSil?.addEventListener("click", sonYoluSil);
+    el.kYolTemizle?.addEventListener("click", yollariTemizle);
   }
 
   /* ================================================================
@@ -1030,11 +1290,16 @@ export default function render(container, params = {}) {
   let cikis = null;
   if (kurulum) {
     state.taslak = [];
+    state.yollar = [];
+    state.yolAktif = [];
     map.setView([39.0, 35.0], 6);
+    moduAyarla("sinir");
     kurulumBilgiGuncelle();
   } else {
+    state.yollar = yollarKayitli();
     poligonCizNormal();
     fitSinir();
+    yollariCiz();
 
     const hazir = store.treesSnapshot();
     state.trees = hazir instanceof Map ? hazir : new Map();

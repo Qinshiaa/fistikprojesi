@@ -158,6 +158,8 @@
 
 .gw-harita-kap {
   position: relative;
+  z-index: 0;
+  isolation: isolate;
   margin-bottom: var(--sp-4);
   overflow: hidden;
   background: var(--surface-2);
@@ -296,4 +298,51 @@
 
 @media print {
   .gw { display: none !important; }
+}
+
+/* ==================================================================
+ * YOL ÇİZME MODU VE EK BAHÇE BİLGİLERİ
+ * ================================================================ */
+
+.gw-mod-secim {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+}
+
+.gw-mod-btn.gw-aktif {
+  color: var(--on-brand);
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.gw-alt-baslik {
+  margin: var(--sp-4) 0 var(--sp-2);
+  font-size: var(--fs-md);
+}
+
+.gw-yol {
+  stroke: var(--warn) !important;
+  stroke-width: 2 !important;
+  fill: var(--warn) !important;
+  fill-opacity: .28 !important;
+}
+
+.gw-yol-taslak {
+  stroke: var(--warn) !important;
+  stroke-width: 3 !important;
+  stroke-dasharray: 6 6;
+}
+
+.gw-yol-nokta {
+  stroke: var(--warn) !important;
+  fill: var(--surface) !important;
+  stroke-width: 2 !important;
+}
+
+.gw-harita.gw-imlec-yol,
+.gw-harita.gw-imlec-yol.leaflet-grab,
+.gw-harita.gw-imlec-yol.leaflet-touch-drag {
+  cursor: crosshair;
 }
