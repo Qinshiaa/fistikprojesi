@@ -18,8 +18,8 @@
  */
 
 import * as store from "./store.js";
-import { esc, attr, toast, confirmDialog } from "./util.js";
-import { GARDENS } from "./layout.js";
+import { esc, attr, toast, confirmDialog, fmtDateTime } from "./util.js";
+import { GARDENS, GARDEN_IDS, gardenTotal, totalTrees, allCodesGlobal } from "./layout.js";
 
 /* ==================================================================
  * 0) SABİTLER
@@ -29,15 +29,36 @@ import { GARDENS } from "./layout.js";
 const TEMA_ANAHTARI = "fistik.theme";
 
 /** Tarayıcı çubuğu renkleri — base.css'teki --bg değerleriyle aynı */
-const TEMA_RENGI = { light: "#f2f6f0", dark: "#10160f" };
+const TEMA_RENGI = { light: "#eef0ee", dark: "#0f1c14" };
 
-/** Alt gezinme çubuğu */
+/** Sürüm bilgisi (üst bar rozeti ve kenar menü altı) */
+const SURUM = "v19";
+
+/** Tek tip çizgi ikonlar (24x24, currentColor) */
+const svg = (d) => `<svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IKON = {
+  ana: svg('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/>'),
+  bahce: svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
+  agac: svg('<path d="M12 22v-7"/><path d="M8 15h8a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 6 6.5 4.2 4.2 0 0 0 6.2 15z"/>'),
+  harita: svg('<path d="M3 6.5 8.5 4l7 2.5L21 4v13.5L15.5 20l-7-2.5L3 20z"/><path d="M8.5 4v13.5M15.5 6.5V20"/>'),
+  faaliyet: svg('<rect x="5" y="4" width="15" height="17" rx="2"/><path d="M9 4V2.5M16 4V2.5M9 10h7M9 14h7M9 18h4"/>'),
+  rapor: svg('<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'),
+  takvim: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>'),
+  notlar: svg('<path d="M5 3h11l4 4v14H5z"/><path d="M16 3v4h4M9 12h7M9 16h5"/>'),
+  ayar: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-4v-.1A1.7 1.7 0 0 0 9 19.3a1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H3v-4h.1A1.7 1.7 0 0 0 4.7 9a1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.7 1.7 1.7 0 0 0 10 3h4a1.7 1.7 0 0 0 1 1.7 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.1v4H21a1.7 1.7 0 0 0-1.6 1z"/>')
+};
+
+/** Sol menüdeki 9 sayfa */
 const NAV = [
-  { hash: "#/",         ikon: "🏠", ad: "Ana" },
-  { hash: "#/bahceler", ikon: "🌳", ad: "Bahçeler" },
-  { hash: "#/faaliyet", ikon: "📋", ad: "Faaliyet" },
-  { hash: "#/rapor",    ikon: "📊", ad: "Rapor" },
-  { hash: "#/ayarlar",  ikon: "⚙️", ad: "Ayarlar" }
+  { hash: "#/",         ikon: IKON.ana,      ad: "Ana Sayfa" },
+  { hash: "#/bahceler", ikon: IKON.bahce,    ad: "Bahçeler" },
+  { hash: "#/agaclar",  ikon: IKON.agac,     ad: "Ağaçlar" },
+  { hash: "#/harita",   ikon: IKON.harita,   ad: "Harita" },
+  { hash: "#/faaliyet", ikon: IKON.faaliyet, ad: "Faaliyetler" },
+  { hash: "#/rapor",    ikon: IKON.rapor,    ad: "Raporlar" },
+  { hash: "#/takvim",   ikon: IKON.takvim,   ad: "Takvim" },
+  { hash: "#/notlar",   ikon: IKON.notlar,   ad: "Notlar" },
+  { hash: "#/ayarlar",  ikon: IKON.ayar,     ad: "Ayarlar" }
 ];
 
 /* ==================================================================
@@ -312,6 +333,8 @@ async function rotaCiz() {
 
   navGuncelle(eslesme);
   basligiGuncelle(eslesme);
+  yanMenuAc(false);
+  durumCubuguGuncelle();
 
   const kap = document.getElementById("gorunum");
   if (!kap) return;
@@ -381,16 +404,26 @@ function gecYukle(yol) {
 registerRoute("#/",             gecYukle("./views/home.js"),     { ad: "Ana Sayfa", nav: "#/" });
 registerRoute("#/bahceler",     gecYukle("./views/gardens.js"),  { ad: "Bahçeler",  nav: "#/bahceler" });
 registerRoute("#/bahce/yeni",   gecYukle("./views/gardenWizard.js"), { ad: "Yeni bahçe", nav: "#/bahceler" });
-registerRoute("#/bahce/:id/izgara", gecYukle("./views/map.js"),  { ad: (p) => GARDENS[p.id]?.name || "Bahçe", nav: "#/bahceler" });
-registerRoute("#/bahce/:id/uydu",   gecYukle("./views/fieldMap.js"), { ad: (p) => GARDENS[p.id]?.name || "Bahçe", nav: "#/bahceler" });
+registerRoute("#/bahce/:id/izgara", gecYukle("./views/map.js"),  { ad: (p) => GARDENS[p.id]?.name || "Bahçe", nav: "#/harita" });
+registerRoute("#/bahce/:id/uydu",   gecYukle("./views/fieldMap.js"), { ad: (p) => GARDENS[p.id]?.name || "Bahçe", nav: "#/harita" });
 registerRoute("#/bahce/:id", async (kap, params, gecerliMi) => {
   const id = String(params?.id || "").trim().toUpperCase();
   const hedef = GARDENS[id]?.field ? "./views/fieldMap.js" : "./views/map.js";
   return gecYukle(hedef)(kap, params, gecerliMi);
-}, { ad: (p) => GARDENS[p.id]?.name || "Bahçe", nav: "#/bahceler" });
-registerRoute("#/agac/:code",   gecYukle("./views/treeCard.js"), { ad: (p) => p.code, nav: "#/bahceler" });
+}, { ad: (p) => GARDENS[p.id]?.name || "Bahçe", nav: "#/harita" });
+registerRoute("#/harita", async (kap, params, gecerliMi) => {
+  const qid = params?.query?.get("bahce");
+  const id = qid && GARDENS[qid] ? qid : GARDEN_IDS[0];
+  if (!id) { navigate("#/bahceler", { replace: true }); return null; }
+  return gecYukle("./views/map.js")(kap, { ...params, id }, gecerliMi);
+}, { ad: (p) => GARDENS[p?.query?.get("bahce")]?.name || "Harita", nav: "#/harita" });
+registerRoute("#/agac/:code",   gecYukle("./views/treeCard.js"), { ad: (p) => p.code, nav: "#/harita" });
+registerRoute("#/agaclar",      gecYukle("./views/trees.js"),    { ad: "Ağaçlar",   nav: "#/agaclar" });
 registerRoute("#/faaliyet",     gecYukle("./views/activity.js"), { ad: "Faaliyetler", nav: "#/faaliyet" });
 registerRoute("#/rapor",        gecYukle("./views/reports.js"),  { ad: "Raporlar",  nav: "#/rapor" });
+registerRoute("#/takvim",       gecYukle("./views/calendar.js"), { ad: "Takvim",    nav: "#/takvim" });
+registerRoute("#/notlar",       gecYukle("./views/notes.js"),    { ad: "Notlar",    nav: "#/notlar" });
+registerRoute("#/yardim",       gecYukle("./views/help.js"),     { ad: "Yardım",    nav: "#/yardim" });
 registerRoute("#/ayarlar",      gecYukle("./views/settings.js"), { ad: "Ayarlar",   nav: "#/ayarlar" });
 
 /* ==================================================================
@@ -441,12 +474,15 @@ function kabugaGec() {
 
       <header class="app-header">
         <div class="app-header-inner">
+          <button type="button" class="menu-btn" id="menuBtn" aria-label="Menüyü aç"
+                  aria-controls="anaMenu" aria-expanded="false">☰</button>
           <button type="button" class="marka" data-nav="#/" aria-label="Ana sayfaya git">
-            <span class="marka-ikon" aria-hidden="true">🌰</span>
+            <span class="marka-ikon" aria-hidden="true">🌿</span>
             <span class="marka-yazi">
-              <span class="marka-ust">Fıstık Bahçesi</span>
+              <span class="marka-ust">Fıstık Bahçesi Takip Sistemi</span>
               <span class="marka-alt" id="ustBaslik">Ana Sayfa</span>
             </span>
+            <span class="surum-rozet" title="Sürüm">${esc(SURUM)}</span>
           </button>
 
           <span class="header-bosluk"></span>
@@ -456,14 +492,39 @@ function kabugaGec() {
             <span class="cevrimdisi-metin">Çevrimdışı</span>
           </span>
 
+          <div class="ust-eylemler">
+            <button type="button" class="ust-btn" id="ustYedek" title="Verileri JSON dosyası olarak indir">
+              <span aria-hidden="true">💾</span><span class="ust-btn-yazi">Verileri Yedekle</span>
+            </button>
+            <button type="button" class="ust-btn" data-nav="#/ayarlar" title="Ayarlar">
+              <span aria-hidden="true">⚙</span><span class="ust-btn-yazi">Ayarlar</span>
+            </button>
+            <button type="button" class="ust-btn" data-nav="#/yardim" title="Yardım">
+              <span aria-hidden="true">?</span><span class="ust-btn-yazi">Yardım</span>
+            </button>
+          </div>
+
           <button type="button" class="avatar-btn" id="hesapBtn"
                   aria-haspopup="true" aria-expanded="false" aria-label="Hesap menüsü">?</button>
         </div>
-
-        <nav class="nav" id="anaNav" aria-label="Ana menü">${navHtml}</nav>
       </header>
 
+      <button type="button" class="yan-karartma" id="yanKarartma" hidden aria-label="Menüyü kapat"></button>
+      <aside class="yan-menu" id="anaMenu" aria-label="Gezinme ve bahçeler">
+        <button type="button" class="yan-kapat" id="yanKapat" aria-label="Menüyü kapat">✕</button>
+        <nav class="nav" id="anaNav" aria-label="Ana menü">${navHtml}</nav>
+        <div class="yan-bahceler" id="yanBahceler"></div>
+        <p class="yan-alt">v19.0 © 2026</p>
+      </aside>
+
       <main class="wrap app-main" id="gorunum" tabindex="-1"></main>
+
+      <footer class="durum-cubugu" id="durumCubugu" aria-label="Bahçe durum çubuğu">
+        <span class="dc-parca"><span class="dc-etiket">Bahçe:</span> <strong id="dcBahce">—</strong></span>
+        <span class="dc-parca"><span class="dc-etiket">Toplam Sıra:</span> <strong id="dcSira">0</strong></span>
+        <span class="dc-parca"><span class="dc-etiket">Toplam Ağaç:</span> <strong id="dcAgac">0</strong></span>
+        <span class="dc-parca"><span class="dc-etiket">Son Güncelleme:</span> <strong id="dcGuncelleme">—</strong></span>
+      </footer>
     </div>`;
 
   document.getElementById("iceriyeGec").addEventListener("click", () => {
@@ -475,10 +536,142 @@ function kabugaGec() {
     hesapMenusunuAcKapa();
   });
 
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    yanMenuAc(!document.getElementById("anaMenu")?.classList.contains("acik"));
+  });
+  document.getElementById("yanKapat").addEventListener("click", () => yanMenuAc(false));
+  document.getElementById("yanKarartma").addEventListener("click", () => yanMenuAc(false));
+  document.getElementById("ustYedek").addEventListener("click", hizliYedekle);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.getElementById("anaMenu")?.classList.contains("acik")) {
+      yanMenuAc(false);
+      document.getElementById("menuBtn")?.focus();
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (window.innerWidth >= 900) yanMenuAc(false);
+  });
+
   hesabiGuncelle();
   cevrimdisiGuncelle();
   bahceleriDinle();
+  yanBahceleriCiz();
+  yanBahceDinle();
+  durumCubuguGuncelle();
   rotaCiz();
+}
+
+/* --- Mobil çekmece, çevrimiçi yedek ve alt durum çubuğu ----------- */
+
+function yanMenuAc(acik) {
+  const menu = document.getElementById("anaMenu");
+  const karartma = document.getElementById("yanKarartma");
+  const btn = document.getElementById("menuBtn");
+  if (!menu) return;
+  menu.classList.toggle("acik", acik);
+  if (karartma) karartma.hidden = !acik;
+  btn?.setAttribute("aria-expanded", String(acik));
+  document.body.classList.toggle("menu-acik", acik);
+}
+
+async function hizliYedekle() {
+  const btn = document.getElementById("ustYedek");
+  if (btn) btn.disabled = true;
+  try {
+    const veri = await store.exportBackup();
+    const blob = new Blob([JSON.stringify(veri, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const d = new Date();
+    const ad = `fistik-yedek-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = ad;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast(`Yedek indirildi: ${ad}`, "ok");
+  } catch (err) {
+    console.error("[app] Yedek alınamadı:", err);
+    toast(err?.message || "Yedek alınamadı.", "err");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+let sonAgaclar = new Map();
+
+function aktifBahceId() {
+  const h = location.hash || "#/";
+  let m = h.match(/^#\/bahce\/([^/?]+)/);
+  if (m) return decodeURIComponent(m[1]).toUpperCase();
+  m = h.match(/[?&]bahce=([^&]+)/);
+  if (m) return decodeURIComponent(m[1]).toUpperCase();
+  return null;
+}
+
+function durumCubuguGuncelle() {
+  const bEl = document.getElementById("dcBahce");
+  if (!bEl) return;
+  const id = aktifBahceId();
+  const g = id ? GARDENS[id] : null;
+  let sira = 0;
+  let toplam = 0;
+  let kodlar = [];
+
+  if (g) {
+    sira = g.rows || 0;
+    toplam = gardenTotal(g.id);
+    bEl.textContent = g.name;
+  } else {
+    for (const gid of GARDEN_IDS) sira += GARDENS[gid].rows || 0;
+    toplam = totalTrees();
+    bEl.textContent = GARDEN_IDS.length > 1 ? "Tüm Bahçeler" : (GARDENS[GARDEN_IDS[0]]?.name || "—");
+    if (GARDEN_IDS.length === 1) toplam = gardenTotal(GARDEN_IDS[0]);
+  }
+  kodlar = allCodesGlobal();
+  let son = 0;
+  for (const code of kodlar) {
+    if (g && !code.startsWith(g.id + "-")) continue;
+    const t = sonAgaclar.get(code);
+    const z = t?.updatedAt ? new Date(t.updatedAt).getTime() : 0;
+    if (z > son) son = z;
+  }
+  const sEl = document.getElementById("dcSira");
+  const aEl = document.getElementById("dcAgac");
+  const gEl = document.getElementById("dcGuncelleme");
+  if (sEl) sEl.textContent = String(sira);
+  if (aEl) aEl.textContent = String(toplam);
+  if (gEl) gEl.textContent = son ? fmtDateTime(new Date(son).toISOString()) : "—";
+}
+
+/** Kenar menüdeki "Bahçelerim" kutusunu doldurur. */
+function yanBahceleriCiz() {
+  const kutu = document.getElementById("yanBahceler");
+  if (!kutu) return;
+  const aktif = aktifBahceId();
+  const bas = `<p class="yan-baslik">Bahçelerim</p>`;
+  if (!GARDEN_IDS.length) {
+    kutu.innerHTML = `${bas}<p class="yan-bos">Henüz bahçe yok.</p>`;
+    return;
+  }
+  kutu.innerHTML = bas + GARDEN_IDS.map((id) => {
+    const g = GARDENS[id];
+    return `<a class="yan-bahce${aktif === id ? " aktif" : ""}" href="#/harita?bahce=${attr(encodeURIComponent(id))}">
+      <span class="yan-bahce-ad">${esc(g.name)}</span>
+      <span class="yan-bahce-sayi">${gardenTotal(id)} ağaç</span>
+    </a>`;
+  }).join("");
+}
+
+let yanAgacAboneligi = null;
+function yanBahceDinle() {
+  if (yanAgacAboneligi) return;
+  yanAgacAboneligi = store.subscribeTrees((harita) => {
+    sonAgaclar = harita instanceof Map ? harita : new Map();
+    yanBahceleriCiz();
+    durumCubuguGuncelle();
+  });
 }
 
 /**
@@ -490,6 +683,8 @@ let bahceAboneligi = null;
 function bahceleriDinle() {
   bahceAboneligi?.();
   bahceAboneligi = store.subscribeGardens((degisti) => {
+    yanBahceleriCiz();
+    durumCubuguGuncelle();
     if (degisti && ekranDurumu === "kabuk") rotaCiz();
   });
 }
@@ -697,6 +892,7 @@ document.addEventListener("click", (e) => {
   const hedef = el.getAttribute("data-nav");
   if (!hedef) return;
   e.preventDefault();
+  if (el.closest("#anaMenu")) yanMenuAc(false);
   navigate(hedef);
 });
 

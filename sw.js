@@ -29,7 +29,7 @@
  * ================================================================ */
 
 /** Sürüm yükseltmek için bu değeri elle değiştirin. */
-const CACHE_VERSION = "s-firebase-siz-12";
+const CACHE_VERSION = "s-firebase-siz-17";
 
 /** Uygulama kabuğu önbelleği (sürüm değişince yenisi kurulur). */
 const KABUK_CACHE = `fistik-kabuk-${CACHE_VERSION}`;
@@ -60,6 +60,7 @@ const KABUK_DOSYALARI = [
   "./css/reports.css",
   "./css/wizard.css",
   "./css/fieldMap.css",
+  "./css/tasarim.css",
 
   // Çekirdek betikler
   "./js/app.js",
@@ -79,6 +80,10 @@ const KABUK_DOSYALARI = [
   "./js/views/gardens.js",
   "./js/views/map.js",
   "./js/views/treeCard.js",
+  "./js/views/trees.js",
+  "./js/views/calendar.js",
+  "./js/views/notes.js",
+  "./js/views/help.js",
   "./js/views/activity.js",
   "./js/views/reports.js",
   "./js/views/settings.js",

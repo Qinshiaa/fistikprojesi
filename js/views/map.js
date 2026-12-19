@@ -209,6 +209,7 @@ function kabukHtml(g) {
 
   return `
   <div class="map-view print-area">
+  <div class="map-sol">
 
     <!-- ÜST BİLGİ ------------------------------------------------ -->
     <div class="panel map-head">
@@ -224,7 +225,7 @@ function kabukHtml(g) {
           ${GARDEN_IDS.map((id) => {
             const secili = id === g.id;
             return `<a class="btn btn-sm ${secili ? "btn-primary" : ""}"
-                       href="#/bahce/${attr(id)}"
+                       href="#/harita?bahce=${attr(encodeURIComponent(id))}"
                        ${secili ? 'aria-current="page"' : ""}>${esc(GARDENS[id].name)}</a>`;
           }).join("")}
         </div>
@@ -273,11 +274,6 @@ function kabukHtml(g) {
           <p class="field-hint" id="mapAraIpucu" role="status">
             Sıra ve ağaç numarasını yazın; harita o ağaca kayar.
           </p>
-        </div>
-
-        <div class="field map-tool">
-          <label for="mapFiltreDurum">Duruma göre</label>
-          <select id="mapFiltreDurum">${secenekler(STATUSES_WITH_NONE, "Tüm durumlar")}</select>
         </div>
 
         <div class="field map-tool">
@@ -338,6 +334,7 @@ function kabukHtml(g) {
 
     <!-- HARİTA ---------------------------------------------------- -->
     <div class="panel map-panel">
+      <button type="button" class="btn btn-primary map-tam-cik no-print" id="mapTamEkranCik">✕ Tam Ekrandan Çık</button>
       <!-- Toplu kip açıkken haritanın üstünde KALICI uyarı: yoksa kullanıcı
            ağaca dokunup kart açılmayınca uygulamanın bozulduğunu sanıyor. -->
       <div class="map-toplu-bant" id="mapTopluBant" role="status" hidden>
@@ -363,13 +360,51 @@ function kabukHtml(g) {
       </div>
 
       <p class="dim map-ipucu">
-        🌳 Bir ağaca dokununca ağaç kartı açılır. Hücrenin sağ altındaki küçük sayı
-        <b>ızgara sütunudur</b> (ağaç kodundaki <b>A</b> bölümü). Kesik çizgili boş kutuların
-        olduğu yerde ağaç yoktur.
+        🌳 Bir ağaca tıklayınca ağaç kartı açılır. Ok tuşlarıyla gezinin,
+        <b>Enter</b> ile de kartı açabilirsiniz.
       </p>
 
       <div class="map-legend" id="mapLegend"></div>
     </div>
+  </div>
+
+  <aside class="map-sag no-print" aria-label="Harita panelleri">
+    <section class="panel map-kart map-secili" id="mapSeciliKart" aria-live="polite" aria-label="Seçili Ağaç Özeti"></section>
+
+    <section class="panel map-kart" aria-label="Durum Özeti">
+      <div class="panel-head"><h2>Durum Özeti</h2></div>
+      <ul class="map-ozet-liste" id="mapDurumOzeti"></ul>
+      <div class="map-ozet-toplam"><span>Toplam</span><strong id="mapOzetToplam">0</strong></div>
+    </section>
+
+    <section class="panel map-kart" aria-label="Harita Kontrolleri">
+      <div class="panel-head"><h2>Harita Kontrolleri</h2></div>
+      <div class="field">
+        <label for="mapFiltreDurum">Durum Filtresi</label>
+        <select id="mapFiltreDurum">${secenekler(STATUSES_WITH_NONE, "Tümü")}</select>
+      </div>
+      <div class="field map-aralik">
+        <label for="mapSatirMin">Sıra Aralığı</label>
+        <div class="cift-aralik" data-aralik="satir">
+          <input type="range" id="mapSatirMin" min="1" max="${g.rows}" value="1" aria-label="Başlangıç sırası">
+          <input type="range" id="mapSatirMax" min="1" max="${g.rows}" value="${g.rows}" aria-label="Bitiş sırası">
+        </div>
+        <div class="cift-deger"><span id="mapSatirMinDeger">1</span><span id="mapSatirMaxDeger">${g.rows}</span></div>
+      </div>
+      <div class="field map-aralik">
+        <label for="mapSutunMin">Sütun Aralığı</label>
+        <div class="cift-aralik" data-aralik="sutun">
+          <input type="range" id="mapSutunMin" min="1" max="${g.cols}" value="1" aria-label="Başlangıç sütunu">
+          <input type="range" id="mapSutunMax" min="1" max="${g.cols}" value="${g.cols}" aria-label="Bitiş sütunu">
+        </div>
+        <div class="cift-deger"><span id="mapSutunMinDeger">1</span><span id="mapSutunMaxDeger">${g.cols}</span></div>
+      </div>
+      <div class="map-kontrol-btn">
+        <button type="button" class="btn btn-primary btn-block" id="mapYenile">Haritayı Yenile</button>
+        <button type="button" class="btn btn-block" id="mapTamEkran" aria-pressed="false">Tam Ekran</button>
+      </div>
+    </section>
+  </aside>
   </div>`;
 }
 
@@ -411,6 +446,8 @@ export default function render(container, params = {}) {
     yazabilir: false,
     secili: new Set(),
     filtre: { status: "", gender: "", grafted: "" },
+    aralik: { satirMin: 1, satirMax: g.rows, sutunMin: 1, sutunMax: g.cols },
+    seciliKod: kodlar[0] || null,
     zoom: zoomOku(),
     desen: ayarOku(ANAHTAR.desen, "0") === "1",
     odakKod: kodlar[0] || null
@@ -497,8 +534,25 @@ export default function render(container, params = {}) {
     topluTemizle:qs("#mapTopluTemizle", container),
     topluKapat:  qs("#mapTopluKapat", container),
     topluBant:   qs("#mapTopluBant", container),
-    topluBantKapat: qs("#mapTopluBantKapat", container)
+    topluBantKapat: qs("#mapTopluBantKapat", container),
+    seciliKart:  qs("#mapSeciliKart", container),
+    ozetListe:   qs("#mapDurumOzeti", container),
+    ozetToplam:  qs("#mapOzetToplam", container),
+    satirMin:    qs("#mapSatirMin", container),
+    satirMax:    qs("#mapSatirMax", container),
+    sutunMin:    qs("#mapSutunMin", container),
+    sutunMax:    qs("#mapSutunMax", container),
+    satirMinDeger: qs("#mapSatirMinDeger", container),
+    satirMaxDeger: qs("#mapSatirMaxDeger", container),
+    sutunMinDeger: qs("#mapSutunMinDeger", container),
+    sutunMaxDeger: qs("#mapSutunMaxDeger", container),
+    yenile:      qs("#mapYenile", container),
+    tamEkran:    qs("#mapTamEkran", container),
+    tamCik:      qs("#mapTamEkranCik", container),
+    mapPanel:    qs(".map-panel", container)
   };
+
+  const ozetSpanlar = new Map();
 
   /* ================================================================
    * IZGARAYI KUR
@@ -507,7 +561,7 @@ export default function render(container, params = {}) {
   function izgaraKur() {
     const sinir = sinirlar();
 
-    el.grid.style.gridTemplateColumns = `var(--map-label) repeat(${sinir.sutun}, var(--cell))`;
+    el.grid.style.gridTemplateColumns = `var(--map-label) repeat(${sinir.sutun}, minmax(var(--cell), 1fr))`;
     el.grid.setAttribute("role", "group");
     el.grid.setAttribute("aria-label",
       `${g.name} ağaç haritası. ${sinir.satir} sıra, ${sinir.sutun} sütun, ${gardenTotal(g.id)} ağaç. ` +
@@ -678,7 +732,7 @@ export default function render(container, params = {}) {
     }).join("");
 
     el.legend.innerHTML = `
-      <h2 class="legend-baslik">Harita açıklaması</h2>
+      <h2 class="legend-baslik">Açıklama (Lejant)</h2>
       <p class="dim legend-alt">Bir renge dokunursanız yalnızca o ağaçlar belirginleşir.</p>
       <div class="legend-list">${durumlar}</div>
       <div class="legend-list">${cinsler}</div>
@@ -715,6 +769,94 @@ export default function render(container, params = {}) {
     el.legend.querySelectorAll("[data-gender]").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.gender === state.filtre.gender));
     });
+  }
+
+  /* ================================================================
+   * SAĞ PANEL — Seçili Ağaç Özeti / Durum Özeti / Kontroller
+   * ============================================================== */
+
+  function ozetKur() {
+    const satirlar = STATUSES_WITH_NONE.map((st) => {
+      const m = statusMeta(st);
+      return `<li data-ozet="${attr(st)}"><span class="map-ozet-ad"><span class="map-ozet-ikon" data-st="${attr(m.cssKey)}" aria-hidden="true">${esc(m.icon)}</span>${esc(st)}</span><strong>0</strong></li>`;
+    });
+    satirlar.push(`<li data-ozet="asisiz"><span class="map-ozet-ad"><span class="map-ozet-ikon" data-st="graftless" aria-hidden="true">✕</span>Aşısız</span><strong>0</strong></li>`);
+    el.ozetListe.innerHTML = satirlar.join("");
+    ozetSpanlar.clear();
+    el.ozetListe.querySelectorAll("[data-ozet]").forEach((li) => {
+      const strong = li.querySelector("strong");
+      if (strong) ozetSpanlar.set(li.dataset.ozet, strong);
+    });
+  }
+
+  function ozetGuncelle(durumSayim, asisiz) {
+    for (const [ad, deger] of Object.entries(durumSayim)) {
+      const hedef = ozetSpanlar.get(ad);
+      if (hedef && hedef.textContent !== String(deger)) hedef.textContent = String(deger);
+    }
+    const a = ozetSpanlar.get("asisiz");
+    if (a) a.textContent = String(asisiz);
+    if (el.ozetToplam) el.ozetToplam.textContent = String(kodlar.length);
+  }
+
+  function seciliOzetCiz() {
+    if (!el.seciliKart) return;
+    const code = state.seciliKod;
+    const t = code ? (state.trees.get(code) || null) : null;
+    if (!code) {
+      el.seciliKart.innerHTML = `<div class="panel-head"><h2>Seçili Ağaç Özeti</h2></div><p class="dim mb-0">Haritadan bir ağaca tıklayın.</p>`;
+      return;
+    }
+    const st = statusOf(t);
+    const m = statusMeta(st);
+    const parca = code.split("-");
+    const row = Number(String(parca[1] || "").replace(/^S/i, "")) || 1;
+    const col = Number(String(parca[2] || "").replace(/^A/i, "")) || 1;
+    const siraIci = ordinalInRow(g.id, row, col);
+    const asi = t?.grafted || "Belirtilmedi";
+    const urun = t?.product || "—";
+    el.seciliKart.innerHTML = `
+      <div class="panel-head"><h2>Seçili Ağaç Özeti</h2></div>
+      <div class="map-secili-bas">
+        <span class="map-secili-ikon" data-st="${attr(m.cssKey)}" aria-hidden="true">${esc(m.icon)}</span>
+        <strong>${esc(code)}</strong>
+      </div>
+      <dl class="map-secili-liste">
+        <div><dt>Sıra</dt><dd>${row}</dd></div>
+        <div><dt>Ağaç</dt><dd>${siraIci}</dd></div>
+        <div><dt>Durum</dt><dd><span class="map-mini-ikon" data-st="${attr(m.cssKey)}" aria-hidden="true">${esc(m.icon)}</span> ${esc(st)}</dd></div>
+        <div><dt>Aşı</dt><dd><span aria-hidden="true">🪄</span> ${esc(asi)}</dd></div>
+        <div><dt>Ürün</dt><dd><span aria-hidden="true">🌰</span> ${esc(urun)}</dd></div>
+      </dl>
+      <button type="button" class="btn map-detay-btn" data-detay="${attr(code)}">Detaylı Kart</button>`;
+  }
+
+  function seciliIsaretle(code) {
+    const eski = state.seciliKod ? hucreler.get(state.seciliKod) : null;
+    if (eski) eski.classList.remove("secili-agac");
+    state.seciliKod = code && hucreler.has(code) ? code : null;
+    const yeni = state.seciliKod ? hucreler.get(state.seciliKod) : null;
+    if (yeni) yeni.classList.add("secili-agac");
+    seciliOzetCiz();
+  }
+
+  function kartAc(code) {
+    const haritaHash = "#/bahce/" + g.id;
+    location.hash = "#/agac/" + code;
+    try { history.replaceState({ haritadan: haritaHash }, ""); } catch { /* önemsiz */ }
+  }
+
+  function aralikDegerleriYaz() {
+    const a = state.aralik;
+    if (el.satirMinDeger) el.satirMinDeger.textContent = String(a.satirMin);
+    if (el.satirMaxDeger) el.satirMaxDeger.textContent = String(a.satirMax);
+    if (el.sutunMinDeger) el.sutunMinDeger.textContent = String(a.sutunMin);
+    if (el.sutunMaxDeger) el.sutunMaxDeger.textContent = String(a.sutunMax);
+  }
+
+  function aralikVarMi() {
+    const a = state.aralik;
+    return a.satirMin > 1 || a.satirMax < g.rows || a.sutunMin > 1 || a.sutunMax < g.cols;
   }
 
   /* ================================================================
@@ -805,8 +947,15 @@ export default function render(container, params = {}) {
       ? "Henüz hiç bilgi girilmemiş ağaç"
       : "Tüm ağaçlara bilgi girilmiş 👏";
 
+    let asisiz = 0;
+    for (const code of kodlar) {
+      if (state.trees.get(code)?.grafted === "Aşısız") asisiz++;
+    }
+    ozetGuncelle(durumSayim, asisiz);
+    if (!state.seciliKod || !kodlar.includes(state.seciliKod)) state.seciliKod = kodlar[0] || null;
     legendSayaclari(durumSayim, cinsSayim);
     filtreUygula();
+    seciliIsaretle(state.seciliKod);
 
     if (!state.yuklendi) {
       state.yuklendi = true;
@@ -897,7 +1046,14 @@ export default function render(container, params = {}) {
   }
 
   function filtreVarMi() {
-    return !!(state.filtre.status || state.filtre.gender || state.filtre.grafted);
+    return !!(state.filtre.status || state.filtre.gender || state.filtre.grafted || aralikVarMi());
+  }
+
+  function araliktaMi(hucre) {
+    const a = state.aralik;
+    const r = Number(hucre.dataset.row);
+    const c = Number(hucre.dataset.col);
+    return r >= a.satirMin && r <= a.satirMax && c >= a.sutunMin && c <= a.sutunMax;
   }
 
   /** Eşleşmeyen hücreleri soluklaştırır (GİZLEMEZ; ızgara bozulmaz) */
@@ -905,7 +1061,7 @@ export default function render(container, params = {}) {
     let eslesen = 0;
 
     for (const [code, hucre] of hucreler) {
-      const ok = uyuyorMu(state.trees.get(code) || null);
+      const ok = uyuyorMu(state.trees.get(code) || null) && araliktaMi(hucre);
       hucre.classList.toggle("soluk", !ok);
       if (ok) eslesen++;
     }
@@ -917,8 +1073,12 @@ export default function render(container, params = {}) {
       if (state.filtre.grafted) {
         parcalar.push(`aşı: ${state.filtre.grafted === ASI_BOS ? "girilmemiş" : state.filtre.grafted}`);
       }
+      if (aralikVarMi()) {
+        const a = state.aralik;
+        parcalar.push(`sıra ${a.satirMin}-${a.satirMax}`, `sütun ${a.sutunMin}-${a.sutunMax}`);
+      }
       el.sayac.textContent =
-        `Filtre (${parcalar.join(" · ")}) — ${eslesen} / ${kodlar.length} ağaç belirgin.`;
+        `${eslesen} / ${kodlar.length} ağaç belirgin (${parcalar.join(" · ")}).`;
     } else {
       el.sayac.textContent = `Tüm ağaçlar gösteriliyor (${kodlar.length} ağaç).`;
     }
@@ -1306,12 +1466,9 @@ export default function render(container, params = {}) {
         }
 
         if (state.toplu) { secimDegistir(code); return; }
-        // Kart "haritadan açıldım" bilgisini taşısın: "Haritaya dön" yeni
-        // bir harita kaydı açmak yerine GERİ gider. Yoksa geçmişte üst
-        // üste aynı harita adresi birikir ve Android geri tuşu "çalışmaz".
-        const haritaHash = "#/bahce/" + g.id;
-        location.hash = "#/agac/" + code;
-        try { history.replaceState({ haritadan: haritaHash }, ""); } catch { /* önemsiz */ }
+        // Tek tık: ağacı seç ve ağaç kartını aç.
+        seciliIsaretle(code);
+        kartAc(code);
         return;
       }
 
@@ -1341,10 +1498,23 @@ export default function render(container, params = {}) {
       }
     }, { signal });
 
+    // Sağ paneldeki "Detaylı Kart" düğmesi
+    el.seciliKart.addEventListener("click", (e) => {
+      const btn = e.target instanceof Element ? e.target.closest("[data-detay]") : null;
+      if (btn) kartAc(btn.dataset.detay);
+    }, { signal });
+
     // --- Klavye ile gezinme ---
     el.grid.addEventListener("keydown", (e) => {
       const hedef = e.target instanceof Element ? e.target.closest(".tree-cell") : null;
       if (!hedef) return;
+
+      if (e.key === "Enter" && !state.toplu && !state.ekleme) {
+        e.preventDefault();
+        seciliIsaretle(hedef.dataset.code);
+        kartAc(hedef.dataset.code);
+        return;
+      }
 
       const r = Number(hedef.dataset.row);
       const c = Number(hedef.dataset.col);
@@ -1379,16 +1549,71 @@ export default function render(container, params = {}) {
       s.addEventListener("change", () => { filtreleriOku(); filtreUygula(); }, { signal });
     }
 
+    // --- Sıra / sütun çift uçlu kaydırıcılar ---
+    const aralikBagla = (minEl, maxEl, minKey, maxKey, minY, maxY) => {
+      const uygula = () => {
+        let min = Number(minEl.value);
+        let max = Number(maxEl.value);
+        if (min > max) {
+          if (document.activeElement === minEl) max = min; else min = max;
+          minEl.value = String(min);
+          maxEl.value = String(max);
+        }
+        state.aralik[minKey] = min;
+        state.aralik[maxKey] = max;
+        aralikDegerleriYaz();
+        filtreUygula();
+      };
+      minEl.addEventListener("input", uygula, { signal });
+      maxEl.addEventListener("input", uygula, { signal });
+      // min dolduğunda max'ı, max dolduğunda min'i sınırla (üst üste gelen kaydırıcılar)
+      minEl.addEventListener("change", () => { if (Number(minEl.value) > Number(maxY.value)) maxY.value = minEl.value; uygula(); }, { signal });
+      maxEl.addEventListener("change", () => { if (Number(maxEl.value) < Number(minY.value)) minY.value = maxEl.value; uygula(); }, { signal });
+    };
+    aralikBagla(el.satirMin, el.satirMax, "satirMin", "satirMax", el.satirMin, el.satirMax);
+    aralikBagla(el.sutunMin, el.sutunMax, "sutunMin", "sutunMax", el.sutunMin, el.sutunMax);
+
     el.temizle.addEventListener("click", () => {
       el.fDurum.value = "";
       el.fCins.value = "";
       el.fAsi.value = "";
       el.ara.value = "";
+      state.aralik = { satirMin: 1, satirMax: g.rows, sutunMin: 1, sutunMax: g.cols };
+      el.satirMin.value = "1"; el.satirMax.value = String(g.rows);
+      el.sutunMin.value = "1"; el.sutunMax.value = String(g.cols);
+      aralikDegerleriYaz();
       el.araIpucu.classList.remove("field-error");
       el.araIpucu.textContent = "Sıra ve ağaç numarasını yazın; harita o ağaca kayar.";
       filtreleriOku();
       filtreUygula();
-      toast("Filtre temizlendi.", "info");
+      toast("Filtre ve aralıklar temizlendi.", "info");
+    }, { signal });
+
+    // --- Haritayı Yenile / Tam Ekran ---
+    el.yenile.addEventListener("click", () => {
+      aboneOl();
+      toast("Harita yenilendi.", "info");
+    }, { signal });
+
+    const tamEkranAyarla = (acik) => {
+      if (!el.mapPanel) return;
+      el.mapPanel.classList.toggle("tam-ekran", acik);
+      el.tamEkran.setAttribute("aria-pressed", String(acik));
+      el.tamEkran.textContent = acik ? "Tam Ekrandan Çık" : "Tam Ekran";
+      document.body.classList.toggle("harita-tam-ekran", acik);
+      if (el.tamCik) el.tamCik.hidden = !acik;
+      if (acik) el.mapPanel.focus?.();
+    };
+    el.tamEkran.addEventListener("click", () => tamEkranAyarla(!el.mapPanel.classList.contains("tam-ekran")), { signal });
+    el.tamCik?.addEventListener("click", () => {
+      tamEkranAyarla(false);
+      el.tamEkran.focus();
+    }, { signal });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && el.mapPanel.classList.contains("tam-ekran")) {
+        tamEkranAyarla(false);
+        el.tamEkran.focus();
+      }
     }, { signal });
 
     // --- Açıklama panelinden filtreleme ---
@@ -1495,6 +1720,9 @@ export default function render(container, params = {}) {
 
   izgaraKur();
   legendKur();
+  ozetKur();
+  aralikDegerleriYaz();
+  seciliOzetCiz();
   zoomUygula(false);
   desenUygula(false);
   topluDegerleriDoldur();
@@ -1522,6 +1750,7 @@ export default function render(container, params = {}) {
    * TEMİZLİK — bellek sızıntısı olmasın
    * ============================================================== */
   return function cleanup() {
+    document.body.classList.remove("harita-tam-ekran");
     try { cikis?.(); } catch { /* önemsiz */ }
     cikis = null;
     try { rolCikis?.(); } catch { /* önemsiz */ }

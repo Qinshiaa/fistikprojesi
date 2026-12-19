@@ -148,7 +148,7 @@ export default function render(container, params = {}) {
         <p class="dim fm-aciklama">
           ${kurulum
             ? "Bu bahçenin henüz uydu haritası sınırı yok. Haritada bahçenizin köşelerine dokunarak sınırı çizin."
-            : "Ağaçlara dokunarak bilgilerini görün; sahipseniz ağaçları sürükleyerek taşıyabilirsiniz."}
+            : "Ağaçlara dokunarak bilgilerini görün; sahipseniz önce ağaca dokunun, sonra sürükleyerek taşıyın."}
         </p>
         ${sahip && !kurulum ? `
         <div class="fm-modlar btn-row">
@@ -344,7 +344,7 @@ export default function render(container, params = {}) {
         ${silebilir ? `<button type="button" class="btn btn-sm btn-danger" id="fmSilBtn">🗑️ Ağacı sil</button>` : ""}
       </div>
       ${sahip && !state.ekleme && !state.duzenleme
-        ? `<p class="dim fm-ipucu">Sürükleyerek taşıyabilirsiniz.</p>`
+        ? `<p class="dim fm-ipucu">Bu ağaç seçili. Sürükleyerek taşıyabilirsiniz.</p>`
         : ""}`;
   }
 
@@ -530,16 +530,22 @@ export default function render(container, params = {}) {
    * ================================================================ */
 
   function suruklemeAyarla() {
-    for (const marker of isaretler.values()) {
+    for (const [code, marker] of isaretler) {
       if (!marker.dragging) continue;
-      if (sahip && !state.ekleme && !state.duzenleme) marker.dragging.enable();
-      else marker.dragging.disable();
+      // Yalnız seçili ağaç sürüklenebilir. Önce ağaca dokunulur, sonra
+      // sürüklenir; dokunmadan sürükleme haritayı kaydırır.
+      if (sahip && !state.ekleme && !state.duzenleme && state.secili === code) {
+        marker.dragging.enable();
+      } else {
+        marker.dragging.disable();
+      }
     }
   }
 
   function agacSec(code) {
     if (state.duzenleme) return;
     state.secili = code;
+    suruklemeAyarla();
     seciliSiniflariniGuncelle();
     bilgiGuncelle();
   }

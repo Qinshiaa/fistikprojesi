@@ -21,7 +21,7 @@
   <meta name="description" content="Antep fıstığı bahçesi takip uygulaması: ağaç ağaç durum, cinsiyet, aşı ve ürün kaydı; bahçe haritası, hastalık takibi, faaliyet kayıtları ve raporlar.">
   <meta name="color-scheme" content="light dark">
   <!-- Tarayıcı çubuğunun rengi; tema seçimine göre aşağıdaki betik günceller -->
-  <meta name="theme-color" id="tema-rengi" content="#f2f6f0">
+  <meta name="theme-color" id="tema-rengi" content="#eef0ee">
 
   <!-- Telefona kurulunca tam ekran çalışsın -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -46,6 +46,7 @@
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/wizard.css">
   <link rel="stylesheet" href="css/fieldMap.css">
+  <link rel="stylesheet" href="css/tasarim.css">
 
   <script>
     /* Tema, sayfa çizilmeden ÖNCE uygulanır ki açılışta beyaz/siyah
@@ -60,7 +61,7 @@
         (secim !== "light" && window.matchMedia &&
          window.matchMedia("(prefers-color-scheme: dark)").matches);
       var meta = document.getElementById("tema-rengi");
-      if (meta) meta.setAttribute("content", koyu ? "#10160f" : "#f2f6f0");
+      if (meta) meta.setAttribute("content", koyu ? "#0f1c14" : "#eef0ee");
     })();
   </script>
 </head>

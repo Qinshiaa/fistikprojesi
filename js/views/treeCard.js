@@ -117,7 +117,7 @@ const HIZLI_GRUPLAR = [
   },
   {
     field: "status",
-    baslik: "Durum",
+    baslik: "Hızlı Durum",
     liste: STATUSES,                 // "Söküldü" dahil — eski sürümde eksikti
     ikon: (v) => statusMeta(v).icon,
     renkli: true
@@ -130,7 +130,7 @@ const HIZLI_GRUPLAR = [
   },
   {
     field: "product",
-    baslik: "Ürün Durumu",
+    baslik: "Ürün Durumu (Hasat Potansiyeli)",
     liste: PRODUCTS,
     ikon: () => "🌰"
   }
@@ -442,15 +442,16 @@ export default function render(container, params, veriBeklendi = false) {
       <!-- ---------- BAŞLIK ---------- -->
       <header class="tc-head">
         <div class="tc-head-ust">
-          <button type="button" class="btn btn-ghost tc-geri" data-rol="haritaya">
-            <span aria-hidden="true">←</span> Haritaya dön
-          </button>
+          <h1 class="tc-ust-baslik">AĞAÇ KARTI – HIZLI GÜNCELLEME</h1>
 
           <div class="tc-head-eylem">
+            <button type="button" class="btn btn-ghost tc-geri" data-rol="haritaya" title="Haritaya dön">
+              <span aria-hidden="true">←</span> <span class="tc-geri-yazi">Haritaya dön</span>
+            </button>
             <button type="button" class="btn btn-sm tc-favori" data-rol="favori"
                     aria-pressed="false" title="Favorilere ekle">
               <span class="tc-yildiz" aria-hidden="true">☆</span>
-              <span class="tc-favori-yazi">Favori</span>
+              <span class="tc-favori-yazi">Favorilere Ekle</span>
             </button>
             <button type="button" class="btn btn-sm" data-rol="yazdir" title="Ağaç künyesini yazdır">
               <span aria-hidden="true">🖨</span> Yazdır
@@ -462,6 +463,7 @@ export default function render(container, params, veriBeklendi = false) {
         </div>
 
         <div class="tc-kimlik">
+          <span class="tc-agac-gorsel" aria-hidden="true">🌳</span>
           <h1 class="tc-kod">${esc(code)}</h1>
           <p class="tc-kirinti">
             <span>${esc(bahce.name)}</span>
@@ -510,21 +512,21 @@ export default function render(container, params, veriBeklendi = false) {
 
           <div class="panel tc-hizli">
             <div class="panel-head">
-              <h2>Hızlı Dokunuş</h2>
-              <span class="dim">Tek dokunuşta kaydedilir</span>
+              <h2>Hızlı Güncelleme</h2>
+              <span class="dim">Tek dokunuşla güncelle</span>
             </div>
             <div data-rol="gruplar"></div>
           </div>
 
           <div class="panel tc-bilgi">
             <div class="panel-head">
-              <h2>Ağaç Bilgileri</h2>
+              <h2>Temel Bilgiler</h2>
               <span class="dim">Yazdıkça kendiliğinden kaydedilir</span>
             </div>
             <div class="tc-alan-izgara" data-rol="alanlar"></div>
 
             <div class="field tc-not-alan">
-              <label for="${uid}-notes">Not</label>
+              <label for="${uid}-notes">Hızlı Not</label>
               <textarea id="${uid}-notes" data-alan="notes" rows="4"
                         maxlength="${NOTE_MAX}"
                         placeholder="Bu ağaçla ilgili aklınızda kalsın istediğiniz her şey…"></textarea>
@@ -558,16 +560,16 @@ export default function render(container, params, veriBeklendi = false) {
                  aria-labelledby="${uid}-t-foto" tabindex="-1">
           <div class="panel">
             <div class="panel-head">
-              <h2>Fotoğraflar</h2>
+              <h2>Fotoğraf</h2>
               <span class="dim" data-rol="fotoBilgi"></span>
             </div>
 
             <div class="btn-row" data-noprint>
               <button type="button" class="btn btn-primary" data-rol="kameraBtn">
-                <span aria-hidden="true">📷</span> Kamera ile Çek
+                <span aria-hidden="true">📷</span> Kamera ile Çek (Şimdi)
               </button>
               <button type="button" class="btn" data-rol="galeriBtn">
-                <span aria-hidden="true">🖼</span> Galeriden Seç
+                <span aria-hidden="true">🖼</span> Galeriden Seç (Var Olan)
               </button>
             </div>
 
@@ -650,7 +652,7 @@ export default function render(container, params, veriBeklendi = false) {
                  aria-labelledby="${uid}-t-gecmis" tabindex="-1">
           <div class="panel">
             <div class="panel-head">
-              <h2>Geçmiş</h2>
+              <h2>Ağaç Geçmişi</h2>
             </div>
             <div data-rol="gecmisKutu"></div>
           </div>
@@ -660,11 +662,17 @@ export default function render(container, params, veriBeklendi = false) {
       <!-- ---------- ALT GEZİNME ---------- -->
       <footer class="tc-alt" data-noprint>
         <button type="button" class="btn tc-gez" data-rol="onceki">
-          <span aria-hidden="true">←</span> Önceki Ağaç
+          <span aria-hidden="true">←</span>
+          <span class="tc-gez-yazi">Önceki Ağaç <small data-rol="oncekiKod"></small></span>
         </button>
-        <span class="tc-alt-orta dim" data-rol="konum"></span>
+        <div class="tc-alt-orta tc-alt-eylem">
+          <span class="tc-alt-konum dim" data-rol="konum"></span>
+          <button type="button" class="btn btn-primary" data-rol="hizliKaydet">💾 Hızlı Kaydet</button>
+          <button type="button" class="btn btn-primary tc-kaydet-don" data-rol="kaydetDon">💾 Kaydet ve Haritaya Dön</button>
+        </div>
         <button type="button" class="btn tc-gez" data-rol="sonraki">
-          Sonraki Ağaç <span aria-hidden="true">→</span>
+          <span class="tc-gez-yazi">Sonraki Ağaç <small data-rol="sonrakiKod"></small></span>
+          <span aria-hidden="true">→</span>
         </button>
       </footer>
 
@@ -674,6 +682,8 @@ export default function render(container, params, veriBeklendi = false) {
   `);
 
   container.replaceChildren(kok);
+  container.classList.add("tc-modal-kap");
+  document.body.classList.add("tc-modal-acik");
 
   /* Kısayol seçiciler */
   const R = (rol) => qs(`[data-rol="${rol}"]`, kok);
@@ -1160,7 +1170,7 @@ export default function render(container, params, veriBeklendi = false) {
     favoriBtn.setAttribute("aria-pressed", fav ? "true" : "false");
     favoriBtn.classList.toggle("secili", fav);
     qs(".tc-yildiz", favoriBtn).textContent = fav ? "★" : "☆";
-    qs(".tc-favori-yazi", favoriBtn).textContent = fav ? "Favoride" : "Favori";
+    qs(".tc-favori-yazi", favoriBtn).textContent = fav ? "Favoride" : "Favorilere Ekle";
     favoriBtn.title = fav ? "Favorilerden çıkar" : "Favorilere ekle";
 
     // Son güncelleme
@@ -1828,6 +1838,8 @@ export default function render(container, params, veriBeklendi = false) {
   const sonrakiBtn = R("sonraki");
 
   function gezinmeKur(btn, hedef, yon) {
+    const kodEl = R(yon === -1 ? "oncekiKod" : "sonrakiKod");
+    if (kodEl) kodEl.textContent = hedef || "—";
     if (!hedef) {
       btn.disabled = true;
       btn.title = yon === -1
@@ -1899,6 +1911,29 @@ export default function render(container, params, veriBeklendi = false) {
   R("haritaya").addEventListener("click", haritayaGit);
   R("kapat").addEventListener("click", haritayaGit);
 
+  // Hızlı kaydet / kaydet ve haritaya dön
+  R("hizliKaydet").addEventListener("click", async () => {
+    gecikmeliKaydet.cancel();
+    const tamam = await kirlileriKaydet();
+    if (tamam) {
+      toast("Ağaç bilgileri kaydedildi.", "ok");
+      kayitDurumu("kaydedildi");
+    }
+  });
+  R("kaydetDon").addEventListener("click", async () => {
+    gecikmeliKaydet.cancel();
+    const tamam = await kirlileriKaydet();
+    if (!tamam) return;
+    toast("Kaydedildi. Haritaya dönülüyor…", "ok");
+    await haritayaGit();
+  });
+
+  // Karartılmış arka plana tıklayınca kapat (içeri tıklamalar etkilemez)
+  function arkaplanTiklandi(e) {
+    if (e.target === container) R("kapat").click();
+  }
+  container.addEventListener("click", arkaplanTiklandi);
+
   /* --- Klavye: sol/sağ ok ile ağaçlar arasında gezin -------------- */
   function klavye(e) {
     if (lightbox) {
@@ -1907,7 +1942,15 @@ export default function render(container, params, veriBeklendi = false) {
       else if (e.key === "ArrowRight") { e.preventDefault(); lightboxKaydir(1); }
       return;
     }
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Escape") { e.preventDefault(); R("kapat").click(); return; }
+    if (e.altKey || e.metaKey) return;
+    if (e.ctrlKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      if (e.key === "ArrowLeft" && oncekiKod) git("#/agac/" + oncekiKod);
+      if (e.key === "ArrowRight" && sonrakiKod) git("#/agac/" + sonrakiKod);
+      return;
+    }
+    if (e.ctrlKey) return;
 
     // Yazı yazarken ok tuşları imleci hareket ettirsin
     const hedef = e.target;
@@ -2128,6 +2171,9 @@ export default function render(container, params, veriBeklendi = false) {
    * ============================================================== */
   return function cleanup() {
     kapandi = true;
+    container.classList.remove("tc-modal-kap");
+    document.body.classList.remove("tc-modal-acik");
+    container.removeEventListener("click", arkaplanTiklandi);
 
     // Kaydedilmemiş bir şey varsa son bir kez yazmayı dene
     if (kirli.size) {

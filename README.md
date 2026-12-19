@@ -79,7 +79,7 @@ yedekler "daha yeni sürüm" diye reddedilir.
   çizilerek uydu görünümüne geçilir.
 - **Uydu bahçe görünümü:** `field` alanı olan bahçelerde `#/bahce/:id`
   Esri World Imagery uydu haritasını, sınır poligonunu ve tüm ağaçları
-  gösterir. Sahip ağaçları sürükleyerek taşıyabilir (`posX`/`posY`), boş bir
+  gösterir. Sahip, önce dokunduğu (seçtiği) ağacı sürükleyerek taşıyabilir (`posX`/`posY`), boş bir
   yere dokunarak `manual` ağaç ekleyebilir, elle eklediği ağacı onayla
   silebilir ve sınır köşelerini düzenleyip kaydedebilir.
 - **Harita:** Bahçenin gerçek yerleşimini ızgara olarak ekranda gösterir; her
@@ -274,7 +274,7 @@ Yedekleme Ayarlar ekranından yapılır.
   değiştirir.
 - **Geliştirici kuralı:** `sw.js` içindeki `CACHE_VERSION` değeri her
   dosya değişikliğinde **elle yükseltilir** (güncel sürüm
-  `s-firebase-siz-12`; ör. `s-firebase-siz-12` → `s-firebase-siz-13`). Aksi
+  `s-firebase-siz-17`; ör. `s-firebase-siz-17` → `s-firebase-siz-18`). Aksi
   halde tarayıcı eski kabuğu önbellekten vermeye devam eder.
 
 ---
@@ -334,7 +334,9 @@ fistikprojesi/
 │   ├── card.css                 Ağaç kartı
 │   ├── reports.css              Raporlar ve faaliyet ekranı
 │   ├── wizard.css               Uydu haritalı bahçe ekleme sihirbazı
-│   └── fieldMap.css             Uydu bahçe görünümü
+│   ├── fieldMap.css             Uydu bahçe görünümü
+│   └── tasarim.css              Uygulama geneli tasarım katmanı (koyu yeşil kabuk, kartlar, yeni sayfalar)
+│   (js/views: trees.js = Ağaçlar, calendar.js = Takvim, notes.js = Notlar, help.js = Yardım)
 │
 ├── js/
 │   ├── app.js                   Kabuk + hash yönlendirici + service worker

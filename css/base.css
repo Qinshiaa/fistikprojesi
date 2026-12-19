@@ -24,31 +24,40 @@
   color-scheme: light;
 
   /* --- Yüzeyler --- */
-  --bg: #f2f6f0;
+  --bg: #eef0ee;
   --surface: #ffffff;
-  --surface-2: #eef4ec;
-  --surface-3: #e2ebdf;
+  --surface-2: #f5f7f5;
+  --surface-3: #e9ede9;
+  --surface-soft: #f8faf8;
 
   /* --- Yazı --- */
-  --text: #16251a;
-  --text-muted: #55665a;
-  --text-dim: #7d8d81;
+  --text: #1f2a24;
+  --text-muted: #6b776f;
+  --text-dim: #8a968e;
 
   /* --- Çizgiler --- */
-  --border: #d5e0d2;
-  --border-strong: #adc0a8;
+  --border: #dde2dd;
+  --border-strong: #c4ccc6;
 
   /* --- Marka --- */
-  --brand: #2f6b3b;
-  --brand-dark: #1f4b28;
-  --brand-light: #4f9159;
+  --brand: #14532d;
+  --brand-dark: #0f3f23;
+  --brand-light: #4c9a2a;
   --on-brand: #ffffff;
 
+  /* --- Kabuk (koyu yeşil üst çubuk + kenar menü) --- */
+  --sidebar: #0e2a1f;
+  --sidebar-2: #0a2017;
+  --sidebar-3: #2f5d46;
+  --sidebar-text: #ffffff;
+  --sidebar-muted: #b9c9bf;
+  --sidebar-line: rgba(255, 255, 255, .13);
+
   /* --- Durum renkleri (bildirim / uyarı) --- */
-  --ok: #1c7a33;
-  --warn: #9a6200;
-  --danger: #b32517;
-  --info: #17558f;
+  --ok: #4c9a2a;
+  --warn: #f2b705;
+  --danger: #dc2626;
+  --info: #2563eb;
 
   /* Tehlike düğmesinin üzerindeki yazı rengi */
   --on-danger: #ffffff;
@@ -56,27 +65,28 @@
   /* Pencere açıkken arkayı karartan katman */
   --backdrop: rgba(8, 18, 10, .55);
 
-  /* --- Ağaç durumu renkleri (harita hücreleri) --- */
-  --st-healthy: #d5efd4;
-  --st-weak: #fbeeb2;
-  --st-sick: #fbcfcc;
-  --st-drying: #fbd9a6;
-  --st-dry: #c3c3c3;
-  --st-removed: #d8d8d8;
-  --st-none: #f4f8f2;
+  /* --- Ağaç durumu renkleri (TEK KAYNAK) --- */
+  --st-healthy: #4c9a2a;
+  --st-weak: #f2b705;
+  --st-sick: #d62828;
+  --st-drying: #f08a24;
+  --st-dry: #1a1a1a;
+  --st-removed: #9aa0a6;
+  --st-none: #b0b5ba;
+  --st-graftless: #7b2cbf;
 
   /* --- Cinsiyet --- */
-  --male: #3c72cc;
-  --female: #cf5f83;
+  --male: #2563eb;
+  --female: #d9467a;
 
   /* --- Yuvarlaklık --- */
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 16px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
 
   /* --- Gölgeler --- */
-  --shadow-1: 0 1px 3px rgba(16, 32, 20, .10), 0 1px 2px rgba(16, 32, 20, .06);
-  --shadow-2: 0 8px 28px rgba(16, 32, 20, .16), 0 2px 8px rgba(16, 32, 20, .08);
+  --shadow-1: 0 1px 2px rgba(16, 32, 20, .06), 0 2px 8px rgba(16, 32, 20, .05);
+  --shadow-2: 0 10px 30px rgba(16, 32, 20, .16), 0 2px 8px rgba(16, 32, 20, .08);
 
   /* --- Boşluklar --- */
   --sp-1: 4px;
@@ -115,22 +125,30 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --bg: #10160f;
-    --surface: #18211a;
-    --surface-2: #1f2a20;
-    --surface-3: #283428;
+    --bg: #0f1c14;
+    --surface: #17241b;
+    --surface-2: #1e2d22;
+    --surface-3: #28392c;
+    --surface-soft: #1a281f;
 
-    --text: #e6efe4;
-    --text-muted: #a5b5a6;
-    --text-dim: #7d8d7e;
+    --text: #e7f0e5;
+    --text-muted: #a8b8aa;
+    --text-dim: #809083;
 
-    --border: #2d3b2e;
-    --border-strong: #465a47;
+    --border: #2d3d2f;
+    --border-strong: #465d48;
 
-    --brand: #58a562;
-    --brand-dark: #3d7a45;
-    --brand-light: #7cc285;
+    --brand: #63ad6b;
+    --brand-dark: #3f7d48;
+    --brand-light: #86c98e;
     --on-brand: #0b1a0d;
+
+    --sidebar: #0b2618;
+    --sidebar-2: #071c11;
+    --sidebar-3: #16402a;
+    --sidebar-text: #edf6ea;
+    --sidebar-muted: #9dbda2;
+    --sidebar-line: rgba(255, 255, 255, .10);
 
     --ok: #5cc072;
     --warn: #e0a33c;
@@ -148,6 +166,7 @@
     --st-dry: #454945;
     --st-removed: #333633;
     --st-none: #1c261d;
+    --st-graftless: #8b5cf6;
 
     --male: #6b9ce8;
     --female: #e089a6;
@@ -161,22 +180,30 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #10160f;
-  --surface: #18211a;
-  --surface-2: #1f2a20;
-  --surface-3: #283428;
+  --bg: #0f1c14;
+  --surface: #17241b;
+  --surface-2: #1e2d22;
+  --surface-3: #28392c;
+  --surface-soft: #1a281f;
 
-  --text: #e6efe4;
-  --text-muted: #a5b5a6;
-  --text-dim: #7d8d7e;
+  --text: #e7f0e5;
+  --text-muted: #a8b8aa;
+  --text-dim: #809083;
 
-  --border: #2d3b2e;
-  --border-strong: #465a47;
+  --border: #2d3d2f;
+  --border-strong: #465d48;
 
-  --brand: #58a562;
-  --brand-dark: #3d7a45;
-  --brand-light: #7cc285;
+  --brand: #63ad6b;
+  --brand-dark: #3f7d48;
+  --brand-light: #86c98e;
   --on-brand: #0b1a0d;
+
+  --sidebar: #0b2618;
+  --sidebar-2: #071c11;
+  --sidebar-3: #16402a;
+  --sidebar-text: #edf6ea;
+  --sidebar-muted: #9dbda2;
+  --sidebar-line: rgba(255, 255, 255, .10);
 
   --ok: #5cc072;
   --warn: #e0a33c;
