@@ -23,7 +23,7 @@ Yeni bahçe ekle** iki seçenek sunar:
 Uydu haritası sınırı (`field`) olan bahçelerde `#/bahce/:id` uydu haritasını
 açar; `field` alanı olmayan eski bahçeler ızgara haritasını kullanmaya devam
 eder. Uydu bahçe görünümünde sahip ağaçları sürükleyerek taşıyabilir, boş bir
-yere dokunarak elle ağaç ekleyebilir, elle eklediği ağacı silebilir ve bahçe
+yere dokunarak elle ağaç ekleyebilir, ağaçları silebilir ve bahçe
 sınırını düzenleyip kaydedebilir.
 
 **Ağaç kodu:** `B1-S01-A01` → *bahçe – sıra (2 hane) – ağaç/sütun (2 hane)*
@@ -144,9 +144,14 @@ ekranının üstünde "🛰️ Uydu görünümü" bağlantısı görünür.
   kalıcı yazar ve geçmişe "Harita konumu güncellendi" kaydı düşer.
 - **Ağaç ekleme/silme:** "➕ Ağaç ekle" modunda boş bir yere dokununca
   `isAddableCell` kuralına uyan ilk kod bulunur ve `store.addManualTree` ile
-  `manual:true` ağaç eklenir. Elle eklenen ağaç onay penceresiyle
-  `store.deleteTree` üzerinden silinir; temel yerleşim ağaçlarında silme
-  düğmesi görünmez.
+  `manual:true` ağaç eklenir. Seçili her ağaçta (elle eklenen ya da temel
+  yerleşim) **"🗑️ Ağacı sil"** düğmesi vardır; onaydan sonra ağaç,
+  geçmişi, hastalık kayıtları ve fotoğraflarıyla birlikte silinir. Elle
+  eklenen ağacın belgesi tümden kaldırılır; temel yerleşim ağacının belgesi
+  `removed:true` mezar taşına dönüşür ve ağaç harita, ızgara, rapor ve
+  toplamlardan kalıcı olarak çıkar. Silinen hücreye yeni ağaç eklenemez.
+  Ağaç kartındaki **"🗑 Ağacı sil"** düğmesi de aynı `store.deleteTree`
+  akışını kullanır.
 - **Sınır düzenleme:** "✏️ Sınırı düzenle" modunda köşeler sürüklenir, poligon
   kenarına dokununca en yakın kenara köşe eklenir (en fazla 30), seçili köşe
   silinebilir (en az 3). "İptal" değişiklikleri atar; "💾 Sınırı kaydet"
@@ -269,7 +274,7 @@ Yedekleme Ayarlar ekranından yapılır.
   değiştirir.
 - **Geliştirici kuralı:** `sw.js` içindeki `CACHE_VERSION` değeri her
   dosya değişikliğinde **elle yükseltilir** (güncel sürüm
-  `s-firebase-siz-11`; ör. `s-firebase-siz-11` → `s-firebase-siz-12`). Aksi
+  `s-firebase-siz-12`; ör. `s-firebase-siz-12` → `s-firebase-siz-13`). Aksi
   halde tarayıcı eski kabuğu önbellekten vermeye devam eder.
 
 ---
@@ -395,6 +400,7 @@ fistikprojesi/
 | `updatedAt`, `updatedBy` | sistem | ISO tarih + kullanıcı adı |
 | `manual`, `addedAt`, `addedBy` | sistem | Haritaya elle eklenen ağaç |
 | `posX`, `posY` | sistem, sayı | Otomatik dizilim ağacının ve uydu haritasında taşınan ağacın düzlem koordinatı (metre, 0–10000). Otomatik dizilim, `addManualTree`, `setTreePosition` ve `saveField` yazar; normal kayıt ve toplu güncelleme yazamaz. |
+| `removed` | sistem, doğru/yanlış | Silinmiş temel yerleşim ağacının mezar taşı işareti (`true`). Yalnızca `deleteTree` yazar; işaretli belge ekranlara verilmez ve yedekte korunur. |
 
 **Boş = kayıt yok.** Şemadan geçen boş değerler `null` olur; hiçbir alan
 "varsayılan" bir değerle doldurulmaz. Kayıt açılmamış ağaç haritada ve

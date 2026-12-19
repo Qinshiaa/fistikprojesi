@@ -414,9 +414,10 @@ export function setGardens(liste) {
     GARDEN_IDS.push(g.id);
   }
 
-  // Elle eklenen ağaçlar yeni ölçülere göre yeniden değerlendirilir;
-  // kod önbelleği de bu sırada tamamen temizlenir.
+  // Elle eklenen ve silinen ağaçlar yeni ölçülere göre yeniden
+  // değerlendirilir; kod önbelleği de bu sırada tamamen temizlenir.
   setManualCodes(sonManuelHam, { zorla: true });
+  setRemovedCodes(sonSilinenHam, { zorla: true });
   kodOnbellek.clear();
   return true;
 }
@@ -499,7 +500,7 @@ function bicimiCoz(code) {
 }
 
 /** TEMEL yerleşimde bu hücrede ağaç var mı? (elle eklenenler hariç) */
-function sabitAgacVar(gardenId, row, col) {
+function temelAgacVar(gardenId, row, col) {
   const g = GARDENS[gardenId];
   if (!g) return false;
   if (!Number.isInteger(row) || row < 1 || row > g.rows) return false;
@@ -510,6 +511,12 @@ function sabitAgacVar(gardenId, row, col) {
   if (!adet) return false;
 
   return col >= bas && col <= bas + adet - 1;
+}
+
+/** TEMEL yerleşimdeki ağaç ve silinmemiş mi? */
+function sabitAgacVar(gardenId, row, col) {
+  if (!temelAgacVar(gardenId, row, col)) return false;
+  return !silinenKodlar.has(makeCode(gardenId, row, col));
 }
 
 /** İki kümenin içeriği aynı mı? (gereksiz önbellek temizliğini önler) */
@@ -544,7 +551,7 @@ export function setManualCodes(kodlar, ayar = {}) {
       if (!p) continue;
       // TEMEL yerleşimdeki bir hücre "elle eklenmiş" sayılmaz: böyle bir
       // kayıt silinebilir hâle gelirdi. (Arka uç da bu kuralı uygular.)
-      if (sabitAgacVar(p.gardenId, p.row, p.col)) continue;
+      if (temelAgacVar(p.gardenId, p.row, p.col)) continue;
       yeni.add(makeCode(p.gardenId, p.row, p.col));
     }
   }
@@ -579,6 +586,51 @@ export function setManualCodes(kodlar, ayar = {}) {
   return true;
 }
 
+/* ------------------------------------------------------------------
+ * 3a-2) SİLİNEN AĞAÇ KATMANI
+ *
+ * Sabit yerleşimdeki bir ağaç silindiğinde ağaç belgesi `removed:true`
+ * mezar taşına dönüşür. store.js her ağaç anlık görüntüsünde bu
+ * kodları setRemovedCodes() ile buraya bildirir; ağaç haritadan, ızgara
+ * ve raporlardan çıkar, toplamlara sayılmaz. Kod listesi temizlenince
+ * (ör. yedekten geri yükleme) ağaç yeniden görünür.
+ * ---------------------------------------------------------------- */
+
+/** Silinmiş ağaç kodları (normalleştirilmiş: "B1-S02-A04") */
+let silinenKodlar = new Set();
+
+/** setRemovedCodes'a en son verilen ham kod listesi */
+let sonSilinenHam = [];
+
+/** Ham listeden, geçerli temel yerleşim hücrelerine düşen silinmiş kodlar */
+function silinenKumeHesapla() {
+  const yeni = new Set();
+  for (const ham of sonSilinenHam) {
+    const p = bicimiCoz(ham);
+    if (!p) continue;
+    if (!temelAgacVar(p.gardenId, p.row, p.col)) continue;
+    yeni.add(makeCode(p.gardenId, p.row, p.col));
+  }
+  return yeni;
+}
+
+/**
+ * Silinmiş ağaçların kod listesini bildirir.
+ * Kod önbelleği ve türetilmiş listeler temizlenir.
+ * @param {Iterable<string>} kodlar
+ * @returns {boolean} liste gerçekten değiştiyse true
+ */
+export function setRemovedCodes(kodlar, ayar = {}) {
+  sonSilinenHam = kodlar && typeof kodlar[Symbol.iterator] === "function"
+    ? Array.from(kodlar)
+    : [];
+  const yeni = silinenKumeHesapla();
+  if (!ayar.zorla && kumelerAyniMi(yeni, silinenKodlar)) return false;
+  silinenKodlar = yeni;
+  kodOnbellek.clear();
+  return true;
+}
+
 /** Bu kod elle mi eklendi? */
 export function isManual(code) {
   const p = bicimiCoz(code);
@@ -586,7 +638,7 @@ export function isManual(code) {
   return manuelKodlar.has(makeCode(p.gardenId, p.row, p.col));
 }
 
-/** Bu kod TEMEL yerleşimin ağacı mı? (asla silinemez) */
+/** Bu kod TEMEL yerleşimin ağacı mı? (silinmişler hariç) */
 export function isStatic(code) {
   const p = bicimiCoz(code);
   if (!p) return false;
@@ -631,9 +683,9 @@ export function maxCols(gardenId, ayar = {}) {
  * @returns {number}
  */
 export function gardenTotal(gardenId) {
-  const g = GARDENS[gardenId];
-  if (!g) return 0;
-  return g.total + (manuelBahce.get(gardenId)?.size || 0);
+  if (!GARDENS[gardenId]) return 0;
+  // Silinmiş ağaçlar allCodes'ta yer almaz; toplam da onunla tutarlıdır.
+  return allCodes(gardenId).length;
 }
 
 /** Tüm bahçelerdeki CANLI toplam ağaç sayısı */
@@ -724,7 +776,9 @@ export function rowColumns(gardenId, row) {
     const adet = g.rowCounts[row - 1] || 0;
     for (let i = 0; i < adet; i++) {
       const c = bas + i;
-      if (c <= g.cols) sutunlar.add(c);
+      if (c > g.cols) continue;
+      if (silinenKodlar.has(makeCode(gardenId, row, c))) continue;
+      sutunlar.add(c);
     }
   }
 
@@ -882,7 +936,10 @@ export function isRealTree(code) {
  */
 export function isAddableCell(code) {
   const p = parseCode(code, { ekleme: true });
-  return !!p && !hasTree(p.gardenId, p.row, p.col);
+  if (!p) return false;
+  // Silinmiş ağacın hücresi yeniden ağaç ekilebilir sayılmaz.
+  if (silinenKodlar.has(makeCode(p.gardenId, p.row, p.col))) return false;
+  return !hasTree(p.gardenId, p.row, p.col);
 }
 
 /* ==================================================================
@@ -977,7 +1034,14 @@ export const TREE_FIELDS = {
    * yolu (saveTree / setTreeField / bulkSetField) yazamaz. emptyTree bu
    * alanları üretmez. */
   posX:       { type: "num",  min: 0, max: 10000, sistem: true },
-  posY:       { type: "num",  min: 0, max: 10000, sistem: true }
+  posY:       { type: "num",  min: 0, max: 10000, sistem: true },
+
+  /* --- Silinmiş ağaç (mezar taşı) ---
+   * Sabit yerleşimdeki bir ağaç silinince belgesi tümden kaldırılmaz;
+   * alanları boşaltılmış bu işaretle saklanır. Böylece ağaç haritadan,
+   * ızgaradan, raporlardan ve toplamlardan kalıcı olarak çıkar.
+   * Yalnızca deleteTree yazar; normal kayıt yolu değiştiremez. */
+  removed:    { type: "bool", sistem: true }
 };
 
 /** Kullanıcının doğrudan düzenleyebildiği alanlar */

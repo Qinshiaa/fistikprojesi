@@ -18,7 +18,7 @@
 import * as store from "../store.js";
 import { esc, attr, toast, confirmDialog } from "../util.js";
 import {
-  GARDENS, STATUS_META, statusOf, allCodes, isManual, isAddableCell,
+  GARDENS, STATUS_META, statusOf, allCodes, isAddableCell,
   makeCode, maxRows, maxCols, parseCode
 } from "../layout.js";
 import {
@@ -332,7 +332,7 @@ export default function render(container, params = {}) {
     const belge = state.trees.get(code) || null;
     const durum = statusOf(belge);
     const renk = agacDurumRengi(belge);
-    const silebilir = sahip && isManual(code);
+    const silebilir = sahip;
     return `
       <div class="fm-bilgi-satir">
         <span class="fm-durum-nokta" style="background:${attr(renk)}" aria-hidden="true"></span>
@@ -341,7 +341,7 @@ export default function render(container, params = {}) {
         <span class="grow"></span>
         <a class="btn btn-sm btn-primary" id="fmAgacKarti"
            href="#/agac/${attr(encodeURIComponent(code))}">Ağaç kartı</a>
-        ${silebilir ? `<button type="button" class="btn btn-sm btn-danger" id="fmSilBtn">🗑️ Sil</button>` : ""}
+        ${silebilir ? `<button type="button" class="btn btn-sm btn-danger" id="fmSilBtn">🗑️ Ağacı sil</button>` : ""}
       </div>
       ${sahip && !state.ekleme && !state.duzenleme
         ? `<p class="dim fm-ipucu">Sürükleyerek taşıyabilirsiniz.</p>`
@@ -546,10 +546,11 @@ export default function render(container, params = {}) {
 
   function agacSil() {
     const code = state.secili;
-    if (!code || !sahip || !isManual(code)) return;
+    if (!code || !sahip) return;
 
     confirmDialog(
-      `${code} ağacını silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`,
+      `${code} ağacını silmek istediğinize emin misiniz? ` +
+      "Ağacın tüm kayıtları, fotoğrafları ve geçmişi de silinir. Bu işlem geri alınamaz.",
       { okText: "Evet, sil", cancelText: "Vazgeç", danger: true }
     ).then(async (onay) => {
       if (!onay) return;

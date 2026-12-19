@@ -39,7 +39,7 @@
 import { nowIso, todayLocalIso, toast } from "../util.js";
 import {
   parseCode, emptyTree, sanitizeTreePatch, allCodesGlobal, isAddableCell,
-  validateGardenDef, BAHCE_SINIRI,
+  isStatic, validateGardenDef, BAHCE_SINIRI,
   HISTORY_ACTIONS, HISTORY_PAGE, HISTORY_KEEP,
   MAX_PHOTO_BYTES, MAX_PHOTOS_PER_TREE, fieldLabel
 } from "../layout.js";
@@ -1087,23 +1087,25 @@ export async function addManualTree(code, konum) {
 }
 
 /**
- * Haritaya ELLE eklenmiş ağacı siler (alt kayıtlarıyla birlikte).
+ * Bir ağacı alt kayıtlarıyla (geçmiş / hastalık / fotoğraf) birlikte siler.
  *
- * Sabit yerleşimdeki ağaç silinemez; kural arayüzde değil BURADA da
- * zorlanır. Sabit ağaç için "Söküldü" durumu vardır.
+ *  - Haritaya ELLE eklenmiş ağaç: belgesi tümden kaldırılır.
+ *  - Sabit yerleşimdeki ağaç: belgesi `removed:true` mezar taşına dönüşür.
+ *    Böylece ağaç haritadan, ızgaradan, raporlardan ve toplamlardan çıkar;
+ *    yeni bir ağaç eklenirken o hücre boş sayılmaz.
+ *
+ * Kural arayüzde değil BURADA da uygulanır.
  *
  * @param {string} code
  * @returns {Promise<{deleted:number}>}
  */
 export async function deleteTree(code) {
   const mevcut = agaclar.get(code);
-  if (!mevcut) throw new Error("Bu ağaç kaydı bulunamadı.");
-  if (mevcut.manual !== true) {
-    throw new Error(
-      "Yalnızca haritaya elle eklenen ağaçlar silinebilir. " +
-      "Bahçenin kendi ağacı için \"Söküldü\" durumunu kullanın."
-    );
-  }
+  const p = parseCode(code);
+  if (!p) throw new Error("Bu ağaç kaydı bulunamadı.");
+  if (mevcut && mevcut.removed === true) throw new Error("Bu ağaç kaydı bulunamadı.");
+  const sabit = isStatic(code);
+  if (!mevcut && !sabit) throw new Error("Bu ağaç kaydı bulunamadı.");
 
   // Önce alt kayıtlar: ağaç silinip geçmiş/fotoğraf kalırsa bunlar
   // hiçbir ekranda görünmez ama cihaz hafızasını doldurmaya devam eder.
@@ -1127,8 +1129,14 @@ export async function deleteTree(code) {
   fotoOnbellek.delete(code);
   eskiFotoKodlari.delete(code);
 
-  agaclar.delete(code);
-  await kaliciYaz(agacSil(code), "Ağaç silme");
+  if (sabit) {
+    const anit = { ...emptyTree(code), removed: true };
+    agaclar.set(code, anit);
+    await kaliciYaz(agacYaz(anit), "Ağaç silme");
+  } else {
+    agaclar.delete(code);
+    await kaliciYaz(agacSil(code), "Ağaç silme");
+  }
 
   yayinla("history:" + code, []);
   yayinla("health:" + code, []);
@@ -2230,11 +2238,16 @@ export async function importBackup(obj) {
     const p = parseCode(code);
     if (!p) { atlanan++; continue; }
     const temiz = sanitizeTreePatch(t, { allowSystem: true });
-    agaclar.set(code, {
+    const yeniBelge = {
       ...(agaclar.get(code) || emptyTree(code)),
       ...temiz,
       code, garden: p.gardenId, row: p.row, col: p.col
-    });
+    };
+    // Yedekte silinmiş işareti yoksa mevcut mezar taşı canlanmasın:
+    // ağaç yedekteki hâline döner.
+    if (temiz.removed === true) yeniBelge.removed = true;
+    else delete yeniBelge.removed;
+    agaclar.set(code, yeniBelge);
     agacSayisi++;
   }
   if (agacSayisi) await kaliciYaz(agaclariKaydet(), "Ağaçlar");

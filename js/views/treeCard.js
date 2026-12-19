@@ -535,21 +535,21 @@ export default function render(container, params, veriBeklendi = false) {
             </div>
           </div>
 
-          <!-- Yalnızca haritaya ELLE eklenmiş ağaçlarda görünür.
-               Bahçenin kendi ağacı silinemez; onun için "Söküldü" vardır. -->
+          <!-- Ağacı silme paneli: yazma yetkisi olan kullanıcıda her
+               ağaç için görünür. Silinince ağaç haritadan, ızgaradan ve
+               raporlardan kalıcı olarak çıkar. -->
           <div class="panel tc-elle-panel" data-rol="ellePanel" hidden data-noprint>
             <div class="panel-head">
-              <h2>Haritaya elle eklenen ağaç</h2>
+              <h2>Ağacı sil</h2>
             </div>
-            <p class="dim" data-rol="elleBilgi"></p>
-            <button type="button" class="btn btn-danger" data-rol="elleSil">
-              🗑 Ağacı haritadan kaldır
-            </button>
-            <p class="dim tc-elle-kilit" data-rol="elleKilit" hidden>
-              Bu ağacın kayıtları olduğu için kaldırılamaz. Ağaç gerçekten
-              söküldüyse durumunu <b>“Söküldü”</b> yapın; böylece geçmişi ve
-              fotoğrafları da korunur.
+            <p class="dim" data-rol="elleBilgi" hidden></p>
+            <p class="dim">
+              Bu ağaç ve tüm kayıtları (geçmiş, hastalık, fotoğraf) kalıcı
+              olarak silinir. Bu işlem geri alınamaz.
             </p>
+            <button type="button" class="btn btn-danger" data-rol="elleSil">
+              🗑 Ağacı sil
+            </button>
           </div>
         </section>
 
@@ -1084,33 +1084,23 @@ export default function render(container, params, veriBeklendi = false) {
   }
 
   /* ----------------------------------------------------------------
-   * ELLE EKLENEN AĞAÇ: rozet + haritadan kaldırma
+   * ELLE EKLENEN AĞAÇ ROZETİ + AĞACI SİLME
    *
-   * Kaldırma yalnızca HİÇ KAYDI OLMAYAN elle eklenmiş ağaç için açıktır.
-   * Kaydı varsa silmek geçmişi ve fotoğrafları da yok eder; o durumda
-   * doğru işlem "Söküldü" durumudur. Sabit yerleşimdeki ağaçta bu bölüm
-   * hiç görünmez (arka uç de zaten reddeder).
+   * Silme, yazma yetkisi olan kullanıcıda HER ağaç için açıktır.
+   * Onaydan sonra ağaç, geçmişi, hastalık kayıtları ve fotoğraflarıyla
+   * birlikte silinir; sabit yerleşim ağacıysa haritadan/ızgara/raporlardan
+   * kalıcı olarak çıkar.
    * -------------------------------------------------------------- */
   const ellePanel = R("ellePanel");
   const elleBilgi = R("elleBilgi");
   const elleSilBtn = R("elleSil");
-  const elleKilit = R("elleKilit");
-
-  /** Ağacın silinmesini engelleyecek bir kaydı var mı? */
-  function kaydiVarMi() {
-    if ((agac?.photoCount ?? 0) > 0) return true;
-    if (fotolar.length) return true;
-    if (saglikKayitlari.length) return true;
-    // "Ağaç eklendi" girdisinin kendisi kayıt sayılmaz
-    const anlamli = gecmisKayitlari.filter((h) => h?.action !== HISTORY_ACTIONS.ADD);
-    return anlamli.length > 0;
-  }
 
   function elleEklenmeyiUygula() {
     const elle = agac?.manual === true || isManual(code);
 
     elleRozet.hidden = !elle;
-    ellePanel.hidden = !elle;
+    ellePanel.hidden = !store.canWrite();
+    elleBilgi.hidden = !elle;
     if (!elle) return;
 
     const ekleyen = agac?.addedBy ? ` · ${agac.addedBy}` : "";
@@ -1118,29 +1108,28 @@ export default function render(container, params, veriBeklendi = false) {
     elleBilgi.textContent = tarih
       ? `Bu ağaç haritaya sonradan eklendi (${tarih}${ekleyen}).`
       : "Bu ağaç haritaya sonradan eklendi.";
-
-    const kilitli = kaydiVarMi();
-    elleSilBtn.hidden = kilitli;
-    elleKilit.hidden = !kilitli;
   }
 
   elleSilBtn.addEventListener("click", async () => {
     const onay = await confirmDialog(
-      `${code} haritadan tamamen kaldırılsın mı?\n\n` +
-      "Bu ağaç haritaya elle eklenmişti ve henüz hiçbir kaydı yok. " +
-      "Kaldırıldığında hücre yeniden boşalır.",
-      { okText: "Evet, kaldır", cancelText: "Vazgeç", danger: true }
+      `${code} ağacını silmek istediğinize emin misiniz?\n\n` +
+      "Ağacın tüm kayıtları, fotoğrafları ve geçmişi de silinir. " +
+      "Bu işlem geri alınamaz.",
+      { okText: "Evet, sil", cancelText: "Vazgeç", danger: true }
     );
     if (!onay) return;
 
     elleSilBtn.disabled = true;
     try {
       await store.deleteTree(code);
-      toast(`${code} haritadan kaldırıldı.`, "ok");
+      // Silinen ağaca bekleyen kayıt yazılmasın.
+      kirli.clear();
+      gecikmeliKaydet.cancel();
+      toast(`${code} silindi.`, "ok");
       navigate("#/bahce/" + p.gardenId);
     } catch (err) {
-      console.error("[treeCard] Ağaç kaldırılamadı:", err);
-      toast(err?.message || "Ağaç kaldırılamadı.", "err");
+      console.error("[treeCard] Ağaç silinemedi:", err);
+      toast(err?.message || "Ağaç silinemedi.", "err");
       elleSilBtn.disabled = false;
     }
   });

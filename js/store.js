@@ -11,7 +11,7 @@
 
 import { nowIso, toast, toDate, todayLocalIso } from "./util.js";
 import {
-  parseCode, allCodesGlobal, GARDENS, setManualCodes,
+  parseCode, allCodesGlobal, GARDENS, setManualCodes, setRemovedCodes,
   setGardens, gardenDefs, legacyGardenDefs, validateGardenList,
   STATUSES, GENDERS, GRAFTS, PRODUCTS,
   HISTORY_ACTIONS, MAX_PHOTO_BYTES, MAX_PHOTOS_PER_TREE
@@ -115,12 +115,12 @@ export function subscribeTrees(cb) {
   init().then(() => {
     if (iptal) return;
     icCikis = backend.subscribeTrees((harita) => {
-      // Elle eklenen ağaçlar yerleşimin bir parçasıdır: layout.js bunları
-      // bilmeden hasTree/allCodes/neighborCode yanlış cevap verir ve yeni
-      // ağaç haritada HİÇ görünmez. Bu yüzden veriyi ekranlara vermeden
-      // ÖNCE yerleşim katmanını güncelliyoruz.
-      manuelKodlariYenile(harita);
-      cb(harita);
+      // Elle eklenen ve silinmiş ağaçlar yerleşimin bir parçasıdır:
+      // layout.js bunları bilmeden hasTree/allCodes/neighborCode/gardenTotal
+      // yanlış cevap verir. Bu yüzden veriyi ekranlara vermeden ÖNCE
+      // yerleşim katmanını güncelliyoruz; silinmiş ağaçlar ekranlara
+      // hiç verilmez.
+      cb(agacDurumunuUygula(harita));
     });
   }).catch((err) => {
     console.error("[store] subscribeTrees bağlanamadı:", err);
@@ -131,24 +131,38 @@ export function subscribeTrees(cb) {
 }
 
 /**
- * Ağaç haritasındaki manual:true kayıtlarını yerleşim katmanına bildirir.
+ * Ham ağaç haritasından yerleşim katmanını besler ve ekranlara
+ * gösterilecek haritayı döndürür.
+ *
+ *  - `manual:true` → elle eklenen ağaç kodları
+ *  - `removed:true` → silinmiş (mezar taşı) sabit yerleşim ağacı kodları;
+ *    bu kayıtlar ekranlara verilmez.
  * @param {Map<string,object>} harita
+ * @returns {Map<string,object>}
  */
-function manuelKodlariYenile(harita) {
-  const kodlar = new Set();
-  if (harita instanceof Map) {
-    for (const [code, t] of harita) {
-      if (t && t.manual === true) kodlar.add(code);
+function agacDurumunuUygula(harita) {
+  const ham = harita instanceof Map ? harita : new Map();
+  const manuel = new Set();
+  const silinen = new Set();
+  const gorunur = new Map();
+  for (const [code, t] of ham) {
+    if (!t || typeof t !== "object") continue;
+    if (t.removed === true) {
+      silinen.add(code);
+      continue;
     }
+    if (t.manual === true) manuel.add(code);
+    gorunur.set(code, t);
   }
-  setManualCodes(kodlar);
+  setManualCodes(manuel);
+  setRemovedCodes(silinen);
+  return gorunur;
 }
 
-/** Son bilinen ağaç listesi (senkron) */
+/** Son bilinen ağaç listesi (senkron); silinmiş ağaçlar dahil değildir */
 export function treesSnapshot() {
   const harita = backend?.treesSnapshot() ?? new Map();
-  manuelKodlariYenile(harita);
-  return harita;
+  return agacDurumunuUygula(harita);
 }
 
 /** Ağaç verisi en az bir kez geldi mi? (gelmeden "kayıt yok" denmesin) */
@@ -156,9 +170,10 @@ export function treesLoaded() {
   return backend?.treesLoaded?.() ?? false;
 }
 
-/** Tek ağaç (kayıt yoksa null) */
+/** Tek ağaç (kayıt yoksa ya da silinmişse null) */
 export function getTree(code) {
-  return backend?.getTree(code) ?? null;
+  const t = backend?.getTree(code) ?? null;
+  return t && t.removed === true ? null : t;
 }
 
 /** Ağacı birleştirerek kaydeder (updatedAt/updatedBy otomatik) */
@@ -217,12 +232,13 @@ export async function setTreePosition(code, konum) {
 }
 
 /**
- * Haritaya ELLE eklenmiş (manual:true) bir ağacı siler.
+ * Bir ağacı siler.
  *
- * Sabit yerleşimdeki ağaç ASLA silinemez — onun için "Söküldü" durumu
- * vardır — ve bu kural arayüzde değil, arka uçta zorlanır. Silmeden
- * önce ağacın alt kayıtları (geçmiş / hastalık / fotoğraf) temizlenir;
- * aksi halde yetim kayıtlar depoda birikir.
+ * Haritaya elle eklenmiş ağaç belgesi tümden kaldırılır. Sabit
+ * yerleşimdeki ağaç ise `removed:true` mezar taşına dönüşür: haritadan,
+ * ızgaradan ve raporlardan çıkar, bir daha görünmez. Her iki durumda da
+ * ağacın alt kayıtları (geçmiş / hastalık / fotoğraf) temizlenir; aksi
+ * halde yetim kayıtlar depoda birikir.
  *
  * @param {string} code
  * @returns {Promise<{deleted:number}>}
