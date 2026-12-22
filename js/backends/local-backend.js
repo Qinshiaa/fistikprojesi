@@ -38,8 +38,8 @@
 
 import { nowIso, todayLocalIso, toast } from "../util.js";
 import {
-  parseCode, emptyTree, sanitizeTreePatch, allCodesGlobal, isAddableCell,
-  isStatic, validateGardenDef, BAHCE_SINIRI,
+  parseCode, emptyTree, sanitizeTreePatch, allCodesGlobal, allCodes, isAddableCell,
+  isManual, isStatic, validateGardenDef, BAHCE_SINIRI,
   HISTORY_ACTIONS, HISTORY_PAGE, HISTORY_KEEP,
   MAX_PHOTO_BYTES, MAX_PHOTOS_PER_TREE, fieldLabel
 } from "../layout.js";
@@ -1720,21 +1720,13 @@ export async function saveGardens(liste) {
  * @param {Array<{code:string,x:number,y:number}>} noktalar Dizilim kodları
  * @returns {Promise<{garden:object, trees:number}>}
  */
-export async function createGarden(def, noktalar) {
-  const { tanim, hata } = validateGardenDef(def);
-  if (hata) throw new Error(hata);
-  if (!tanim.field) {
-    throw new Error("Bu bahçe için uydu haritası sınırı gerekli.");
-  }
-
-  const mevcutListe = Array.isArray(bahceTanimi) ? bahceTanimi : [];
-  if (mevcutListe.some((g) => g && g.id === tanim.id)) {
-    throw new Error("Bu bahçe kodu zaten kullanılıyor.");
-  }
-  if (mevcutListe.length >= BAHCE_SINIRI) {
-    throw new Error(`En fazla ${BAHCE_SINIRI} bahçe tanımlanabilir.`);
-  }
-
+/**
+ * Otomatik dizilim noktalarını bahçe tanımına göre denetler.
+ * @param {object} tanim validateGardenDef çıktısı
+ * @param {Array<{code:string,x:number,y:number}>} noktalar
+ * @returns {Array<{code:string,row:number,col:number,x:number,y:number}>}
+ */
+function dizilimNoktalariniDogrula(tanim, noktalar) {
   if (!Array.isArray(noktalar)) {
     throw new Error("Ağaç dizilimi okunamadı.");
   }
@@ -1790,6 +1782,25 @@ export async function createGarden(def, noktalar) {
       y: Math.round(n.y * 100) / 100
     });
   }
+  return temizNoktalar;
+}
+
+export async function createGarden(def, noktalar) {
+  const { tanim, hata } = validateGardenDef(def);
+  if (hata) throw new Error(hata);
+  if (!tanim.field) {
+    throw new Error("Bu bahçe için uydu haritası sınırı gerekli.");
+  }
+
+  const mevcutListe = Array.isArray(bahceTanimi) ? bahceTanimi : [];
+  if (mevcutListe.some((g) => g && g.id === tanim.id)) {
+    throw new Error("Bu bahçe kodu zaten kullanılıyor.");
+  }
+  if (mevcutListe.length >= BAHCE_SINIRI) {
+    throw new Error(`En fazla ${BAHCE_SINIRI} bahçe tanımlanabilir.`);
+  }
+
+  const temizNoktalar = dizilimNoktalariniDogrula(tanim, noktalar);
 
   const { total, ...bahceKaydi } = tanim;
   void total;
@@ -1915,6 +1926,156 @@ export async function createGarden(def, noktalar) {
   depolamaTahmininiTazele();
 
   return { garden: bahceKaydi, trees: agacDoclari.length };
+}
+
+/**
+ * Haritasız (ızgara) eklenmiş bir bahçeyi uydu sınırına geçirir.
+ *
+ * Yeni bahçe tanımı (sınır, sıralar, dikim ölçüleri) ve otomatik dizilim
+ * noktaları birlikte yazılır. Kurallar:
+ *   - Yeni dizilimde aynı kodu taşıyan ağaçların kayıtları KORUNUR; yalnız
+ *     harita konumları (`posX`/`posY`) yeni dizilime göre güncellenir.
+ *   - Yeni kodlarda kaydı olmayan ağaçlar boş belge olarak oluşturulur.
+ *   - Yeni dizilimde yeri olmayan sabit kodların kayıtları ve alt
+ *     kayıtları (geçmiş, hastalık, fotoğraf) temizlenir.
+ *   - Elle eklenen ağaçlar ve silinmiş ağaçların mezar taşları korunur.
+ *   - Herhangi bir yazma başarısız olursa yazılanlar geri alınır.
+ *
+ * @param {string} gardenId
+ * @param {object} defHam Yeni bahçe tanımı (field zorunlu; info/dir korunur)
+ * @param {Array<{code:string,x:number,y:number}>} noktalar Otomatik dizilim
+ * @returns {Promise<{garden:object, trees:number, removed:number}>}
+ */
+export async function convertGardenToSatellite(gardenId, defHam, noktalar) {
+  const { tanim, hata } = validateGardenDef(defHam);
+  if (hata) throw new Error(hata);
+  if (tanim.id !== gardenId) throw new Error("Bahçe kodu uyuşmuyor.");
+  if (!tanim.field) throw new Error("Bu bahçe için uydu haritası sınırı gerekli.");
+
+  const mevcutListe = Array.isArray(bahceTanimi) ? bahceTanimi : [];
+  const eskiBahce = mevcutListe.find((g) => g && g.id === gardenId);
+  if (!eskiBahce) throw new Error("Bahçe bulunamadı.");
+
+  const temizNoktalar = dizilimNoktalariniDogrula(tanim, noktalar);
+  const yeniKodlar = new Set(temizNoktalar.map((n) => n.code));
+
+  // Yeni dizilimde yeri olmayan sabit kodların dolu kayıtları
+  const silinecek = [];
+  for (const code of allCodes(gardenId)) {
+    if (isManual(code)) continue;              // elle eklenen ağaç korunur
+    if (yeniKodlar.has(code)) continue;
+    if (agaclar.has(code)) silinecek.push(code);
+  }
+
+  const zaman = nowIso();
+  const kim = kimYapti();
+  const yeniDokler = [];
+  for (const n of temizNoktalar) {
+    const eski = agaclar.get(n.code);
+    if (eski && eski.removed === true) {
+      yeniDokler.push({ ...eski });            // silinmiş ağaç silinmiş kalır
+    } else if (eski) {
+      yeniDokler.push({
+        ...eski,
+        code: n.code, garden: gardenId, row: n.row, col: n.col,
+        posX: n.x, posY: n.y
+      });
+    } else {
+      yeniDokler.push({
+        code: n.code, garden: gardenId, row: n.row, col: n.col,
+        posX: n.x, posY: n.y, updatedAt: zaman, updatedBy: kim
+      });
+    }
+  }
+
+  const { total, ...bahceKaydi } = tanim;
+  void total;
+  const yeniListe = mevcutListe.map((g) => (g && g.id === gardenId ? bahceKaydi : g));
+  const eskiHam = depoTuru === "idb" ? null : {
+    gardens: localStorage.getItem(K.gardens),
+    trees: localStorage.getItem(K.trees)
+  };
+  const yeniDokMap = new Map(yeniDokler.map((t) => [t.code, t]));
+
+  try {
+    if (depoTuru === "idb") {
+      await ayarYaz("gardens", yeniListe);
+      await db.bulkPut(D.trees, yeniDokler);
+    } else {
+      const yeniMap = new Map(agaclar);
+      for (const t of yeniDokler) yeniMap.set(t.code, t);
+      for (const code of silinecek) yeniMap.delete(code);
+      yaz(K.gardens, yeniListe);
+      yaz(K.trees, Object.fromEntries(yeniMap));
+    }
+  } catch (err) {
+    // --- Yazılanları geri al (en iyi çaba) ---
+    try {
+      if (depoTuru === "idb") {
+        await ayarYaz("gardens", mevcutListe).catch(() => {});
+        for (const t of yeniDokler) {
+          const eski = agaclar.get(t.code);
+          if (eski) await db.put(D.trees, eski).catch(() => {});
+          else await db.remove(D.trees, t.code).catch(() => {});
+        }
+      } else {
+        const geriYaz = (anahtar, deger) => {
+          try {
+            if (localStorage.getItem(anahtar) === deger) return;
+            if (deger === null) localStorage.removeItem(anahtar);
+            else localStorage.setItem(anahtar, deger);
+          } catch (e) {
+            console.error(`[local] "${anahtar}" geri yazılamadı:`, e);
+          }
+        };
+        geriYaz(K.gardens, eskiHam.gardens);
+        geriYaz(K.trees, eskiHam.trees);
+      }
+    } catch (geriErr) {
+      console.error("[local] Uyduya geçirme geri alınamadı:", geriErr);
+    }
+    console.error("[local] Bahçe uyduya geçirilemedi:", err);
+    throw new Error("Bahçe uyduya geçirilemedi: " + (err?.message || "bilinmeyen hata"));
+  }
+
+  // --- Yazmalar tamam: belleği güncelle ---
+  for (const [code, t] of yeniDokMap) agaclar.set(code, t);
+  for (const code of silinecek) agaclar.delete(code);
+  bahceTanimi = yeniListe;
+
+  // Yeni dizilimde yeri olmayan ağaçların alt kayıtlarını temizle
+  for (const code of silinecek) {
+    try {
+      const gecmis = gecmisHepsi();
+      if (code in gecmis) {
+        delete gecmis[code];
+        await kaliciYaz(gecmisiKodlaSil(code), "Ağaç geçmişi");
+      }
+      const saglik = saglikHepsi();
+      if (code in saglik) {
+        delete saglik[code];
+        await kaliciYaz(sagligiKodlaSil(code), "Hastalık kayıtları");
+      }
+      if (depoTuru === "idb" && !eskiFotoKodlari.has(code)) {
+        await db.removeByIndex(D.photos, "code", code);
+      } else {
+        sil(fotoAnahtari(code));
+      }
+      fotoOnbellek.delete(code);
+      eskiFotoKodlari.delete(code);
+      yayinla("history:" + code, []);
+      yayinla("health:" + code, []);
+      yayinla("photos:" + code, []);
+    } catch (temizErr) {
+      console.warn(`[local] ${code} alt kayıtları temizlenemedi:`, temizErr);
+    }
+  }
+
+  yayinla("gardens", yeniListe);
+  agaclariDuyur();
+  depolamaTahmininiTazele();
+
+  return { garden: bahceKaydi, trees: temizNoktalar.length, removed: silinecek.length };
 }
 
 /**

@@ -122,6 +122,35 @@ export function noktaEngellerdeMi(nokta, engeller, pay = 0) {
 }
 
 /**
+ * Poligonun en uzun kenarının yönü (derece, 0 = doğu-batı, saat yönünün
+ * tersine artar). Sıra yönü için "en uzun kenara göre ayarla" düğmesi,
+ * sihirbaz, uydu görünümü ve uyduya geçirme ekranı bu hesabı kullanır.
+ * @param {Array<{x:number,y:number}>} corners Yerel düzlem (metre)
+ * @returns {number|null} 0–359 arası tam sayı; köşe yoksa null
+ */
+export function enUzunKenarAcisi(corners) {
+  if (!Array.isArray(corners) || corners.length < 2) return null;
+  let enUzun = -1;
+  let aci = 0;
+  for (let i = 0; i < corners.length; i++) {
+    const a = corners[i];
+    const b = corners[(i + 1) % corners.length];
+    if (!a || !b || !sonluSayiMi(a.x) || !sonluSayiMi(a.y) || !sonluSayiMi(b.x) || !sonluSayiMi(b.y)) continue;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const uzunluk = Math.hypot(dx, dy);
+    if (uzunluk > enUzun + 1e-9) {
+      enUzun = uzunluk;
+      aci = (Math.atan2(dy, dx) * 180) / Math.PI;
+    }
+  }
+  if (!(enUzun > 0)) return null;
+  let derece = Math.round(aci) % 360;
+  if (derece < 0) derece += 360;
+  return derece;
+}
+
+/**
  * Poligon ve ayarlardan otomatik ağaç konumlarını üretir.
  * @param {object} alan Poligon alanı: { corners, spacing, rowDir }
  *   Köşeler metre cinsinden düzlem koordinatıdır ({x, y}).
@@ -274,13 +303,17 @@ export function dizilimUret(alan, ayar) {
     secim = izgaraUret(ortaU, ortaV);
   } else if (hizalama === "eniyi") {
     // Birkaç kaydırmayı dene, en çok ağaç sığdıranı seç. Eşitlikte
-    // ortalanmış olan tercih edilir.
+    // ortalanmış olan tercih edilir. Küçük bahçelerde 1/8'lik ince
+    // adımlar da denenir; çok büyük bahçelerde süre uzamasın diye
+    // adım 1/4'te kalır.
+    const buyukMu = (genislikU / tree) * (genislikV / row) > 4000;
+    const adimlar = buyukMu ? [0, 0.25, 0.5, 0.75] : [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875];
     const adaylarU = [];
     const adaylarV = [];
-    for (const f of [ortaU, 0, 0.25 * tree, 0.5 * tree, 0.75 * tree]) {
+    for (const f of [ortaU, ...adimlar.map((k) => k * tree)]) {
       if (!adaylarU.some((x) => Math.abs(x - f) < 1e-6)) adaylarU.push(f);
     }
-    for (const f of [ortaV, 0, 0.25 * row, 0.5 * row, 0.75 * row]) {
+    for (const f of [ortaV, ...adimlar.map((k) => k * row)]) {
       if (!adaylarV.some((x) => Math.abs(x - f) < 1e-6)) adaylarV.push(f);
     }
     for (const offU of adaylarU) {

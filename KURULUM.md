@@ -184,8 +184,8 @@ Bozuk ya da yanlış biçimli dosya reddedilir; mevcut verinize dokunulmaz.
 
 1. Değişen dosyaları güncelleyin (ör. `js/`, `css/`, `index.html`).
 2. `sw.js` içindeki `CACHE_VERSION` değerini **elle** yükseltin
-   (güncel sürüm `s-firebase-siz-19`; ör. `s-firebase-siz-19` →
-   `s-firebase-siz-19`).
+   (güncel sürüm `s-firebase-siz-21`; ör. `s-firebase-siz-21` →
+   `s-firebase-siz-22`).
 3. Dosyaları sunucuya/barındırmaya yükleyin.
 4. Kullanıcı uygulamayı açtığında yeni service worker kurulur ve sayfa
    **"Yeni sürüm hazır — Güncelle"** sorusunu gösterir.

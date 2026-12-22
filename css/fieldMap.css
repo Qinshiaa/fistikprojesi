@@ -285,3 +285,39 @@
 .fm-harita.fm-imlec-yol.leaflet-touch-drag {
   cursor: crosshair;
 }
+
+/* ==================================================================
+ * UYDUYA GEÇİRME: DİKİM AYARLARI + ÖNİZLEME
+ * ================================================================ */
+.fm-kurulum-ayar {
+  margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--border);
+}
+.fm-ayar-bas {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
+  margin-bottom: var(--sp-3);
+}
+.fm-kurulum-bas { margin: 0; font-size: var(--fs-md); font-weight: 800; }
+.fm-ayar-grid { margin-bottom: var(--sp-3); }
+.fm-kurulum-onizleme {
+  margin: 0; padding: 10px 12px; border-radius: 10px; font-size: var(--fs-sm);
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted);
+  line-height: 1.5;
+}
+.fm-kurulum-onizleme.uyari {
+  border-color: color-mix(in srgb, var(--warn) 50%, var(--border));
+  background: color-mix(in srgb, var(--warn) 12%, var(--surface)); color: var(--text);
+}
+.fm-kurulum-onizleme.hata {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface)); color: var(--danger);
+}
+.fm-onizleme-nokta {
+  stroke: var(--brand) !important;
+  fill: var(--brand-light) !important;
+  fill-opacity: .9 !important;
+  stroke-width: 1.5 !important;
+}
+.fm-hastalik-rozet {
+  background: color-mix(in srgb, var(--st-sick) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--st-sick) 40%, var(--border));
+}

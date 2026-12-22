@@ -346,6 +346,24 @@ export async function createGarden(def, noktalar) {
 }
 
 /**
+ * Haritasız eklenmiş bir bahçeyi uydu sınırına geçirir: bahçe tanımını
+ * (sınır + otomatik dizilimden çıkan sıralar + dikim ölçüleri) yazar,
+ * ağaç konumlarını yeni dizilime göre taşır. Aynı kodlu ağaçların
+ * kayıtları korunur.
+ *
+ * @param {string} gardenId
+ * @param {object} def Yeni bahçe tanımı (field zorunlu)
+ * @param {Array<{code:string,x:number,y:number}>} noktalar Otomatik dizilim
+ * @returns {Promise<{garden:object, trees:number, removed:number}>}
+ */
+export async function convertGardenToSatellite(gardenId, def, noktalar) {
+  await init();
+  const sonuc = await be().convertGardenToSatellite(gardenId, def, noktalar);
+  treesSnapshot();
+  return sonuc;
+}
+
+/**
  * Bir bahçeyi ağaçları, kayıtları, fotoğrafları ve faaliyetleriyle
  * birlikte siler. Arka uçtaki tüm ilgili verileri kaldırır; yerleşim
  * katmanı ve ağaç anlık görüntüsü hemen tazelenir.

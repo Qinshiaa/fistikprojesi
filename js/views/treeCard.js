@@ -102,6 +102,10 @@ import {
 } from "../layout.js";
 
 import { navigate } from "../app.js";
+import {
+  HASTALIKLAR, HASTALIK_GRUPLARI, BELIRTILER, BELIRTI_GRUPLARI,
+  hastalikAdi, hastalikBul, belirtiAdi, grupMeta
+} from "../diseases.js";
 
 /* ==================================================================
  * 1) EKRAN TANIMLARI
@@ -156,9 +160,9 @@ const BILGI_ALANLARI = [
 /** Metin/sayı alanlarının tamamı (not dahil) */
 const TUM_ALANLAR = [...BILGI_ALANLARI.map((a) => a.field), "notes"];
 
-/** Sağlık kaydına göre ağacın genel durumu ne olmalı? (eski sürümün kuralı) */
+/** Sağlık kaydına göre ağacın genel durumu ne olmalı? */
 function saglikDurumKurali(tur, durum) {
-  if (tur === "Hastalık") {
+  if (HASTALIK_GRUPLARI.includes(tur)) {
     return durum === "İyileşti" ? "Sağlıklı" : "Hastalıklı";
   }
   if (tur === "Kuruma") {
@@ -168,6 +172,19 @@ function saglikDurumKurali(tur, durum) {
   }
   return null;                                  // eşleşme yok → durum değişmez
 }
+
+/** Müdahale alanında hızlı seçim önerileri (yazmak zorunda kalmamak için) */
+const MUDAHALE_ONERILERI = [
+  "İlaçlama yapıldı",
+  "Budama yapıldı",
+  "Bulaşık kısım kesildi",
+  "Sulama düzenlendi",
+  "Drenaj açıldı",
+  "Gübreleme yapıldı",
+  "Toprak / yaprak analizi yapıldı",
+  "Uzman çağrıldı",
+  "Takip ediliyor"
+];
 
 /* ==================================================================
  * 2) KÜÇÜK YARDIMCILAR
@@ -593,8 +610,12 @@ export default function render(container, params, veriBeklendi = false) {
                  aria-labelledby="${uid}-t-saglik" tabindex="-1">
           <div class="panel">
             <div class="panel-head">
-              <h2>Hastalık / Kuruma Kaydı</h2>
+              <h2>Sağlık Kaydı</h2>
+              <span class="dim">Türü ve durumu seçin; belirtileri işaretleyin</span>
             </div>
+
+            <!-- Ağacın şu anki hastalık kaydı (varsa): buradan giderilebilir -->
+            <div class="tc-hastalik-bilgi tc-mevcut" data-rol="hastalikBilgi" hidden></div>
 
             <form class="tc-saglik-form" data-rol="saglikForm" novalidate>
               <div class="tc-alan-izgara">
@@ -606,21 +627,37 @@ export default function render(container, params, veriBeklendi = false) {
                 </div>
                 <div class="field">
                   <label for="${uid}-hdurum">Durum</label>
-                  <select id="${uid}-hdurum" data-rol="hDurum">
-                    ${HEALTH_STATUSES.map((t) => `<option value="${attr(t)}">${esc(t)}</option>`).join("")}
-                  </select>
+                  <select id="${uid}-hdurum" data-rol="hDurum"></select>
                 </div>
-                <div class="field">
-                  <label for="${uid}-hneden">Belirti / Neden</label>
-                  <input type="text" id="${uid}-hneden" data-rol="hNeden" maxlength="120"
-                         placeholder="örn. yaprak sararması">
+                <div class="field" data-rol="hSorunAlan">
+                  <label for="${uid}-hsorun" data-rol="hSorunEtiket">Hastalık</label>
+                  <select id="${uid}-hsorun" data-rol="hSorun"></select>
                 </div>
                 <div class="field">
                   <label for="${uid}-hmudahale">Müdahale</label>
                   <input type="text" id="${uid}-hmudahale" data-rol="hMudahale" maxlength="120"
+                         list="${uid}-hmudahale-liste"
                          placeholder="örn. ilaçlama yapıldı">
+                  <datalist id="${uid}-hmudahale-liste">
+                    ${MUDAHALE_ONERILERI.map((x) => `<option value="${attr(x)}"></option>`).join("")}
+                  </datalist>
                 </div>
               </div>
+
+              <!-- Seçilen hastalık / zararlı / besin eksikliği bilgisi -->
+              <div class="tc-hastalik-bilgi" data-rol="hSorunBilgi" hidden></div>
+
+              <!-- Belirti seçimi: yazmak yerine listeden işaretleyin -->
+              <details class="tc-belirti-sec" data-rol="hBelirtiKutu">
+                <summary>
+                  <span>Belirti seç</span>
+                  <span class="tc-belirti-sayi" data-rol="hBelirtiSayac">0 seçildi</span>
+                </summary>
+                <div class="tc-belirti-ic">
+                  <p class="dim tc-belirti-not">Ağaçta gördüğünüz belirtilere dokunun (isteğe bağlı).</p>
+                  <div class="tc-belirti-gruplar" data-rol="hBelirtiGruplar"></div>
+                </div>
+              </details>
 
               <div class="field">
                 <label for="${uid}-hnot">Not</label>
@@ -752,6 +789,88 @@ export default function render(container, params, veriBeklendi = false) {
     grupDugmeleri[grup.field] = harita;
     blok.appendChild(izgara);
     gruplarKutu.appendChild(blok);
+  }
+
+  /* ================================================================
+   * 4b) ŞU ANKİ HASTALIK KAYDI (Sağlık sekmesi)
+   *     Ağacın kayıtlı hastalığı varsa özetini gösterir; "Hastalık
+   *     giderildi" kaydı siler ve ağacı sağlıklı yapar. Yeni hastalık
+   *     seçimi Sağlık formundaki "Hastalık / Zararlı" listesinden yapılır.
+   * ============================================================== */
+  const hastalikBilgi = R("hastalikBilgi");
+
+  /** Şu anki hastalık kaydını ve bilgi kutusunu ekrana yansıtır (veri yazmaz) */
+  function hastalikCiz() {
+    const seciliId = agac?.disease ?? null;
+    const h = seciliId ? hastalikBul(seciliId) : null;
+    const durum = statusOf(agac);
+    if (!h && durum !== "Hastalıklı") {
+      hastalikBilgi.hidden = true;
+      hastalikBilgi.innerHTML = "";
+      return;
+    }
+    hastalikBilgi.hidden = false;
+    if (!h) {
+      hastalikBilgi.innerHTML = `
+        <div class="tc-hastalik-uyari">
+          <span aria-hidden="true">⚠️</span>
+          <span>Ağaç <b>Hastalıklı</b> işaretli ama hastalık seçilmedi.
+          Aşağıdaki formdan kayıt türünü ve hastalığı seçip kaydedebilirsiniz.</span>
+        </div>`;
+      return;
+    }
+    const gm = grupMeta(h.grup);
+    hastalikBilgi.innerHTML = `
+      <div class="tc-hastalik-kart">
+        <div class="tc-hastalik-ust">
+          <span class="tc-hastalik-buyuk" aria-hidden="true">${esc(h.ikon || gm.ikon)}</span>
+          <div class="tc-hastalik-ad-kutu">
+            <span class="tc-hastalik-etiket">Şu anki kayıt</span>
+            <strong>${esc(h.ad)}</strong>
+            <span class="tc-hastalik-etken">${esc(gm.ikon)} ${esc(h.grup)}${h.etken ? " · " + esc(h.etken) : ""}</span>
+          </div>
+        </div>
+        <p class="tc-hastalik-kisa">${esc(h.kisa || "")}</p>
+        ${(h.bakim || []).length ? `
+        <details class="tc-hastalik-bakim">
+          <summary>Ne yapılabilir?</summary>
+          <ul>${h.bakim.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        </details>` : ""}
+        <div class="tc-hastalik-eylem">
+          <button type="button" class="btn btn-primary tc-iyilesti-btn" data-rol="hastalikGiderildi">
+            ✓ Hastalık giderildi
+          </button>
+          <span class="dim">Hastalık kaydını siler ve ağacı “Sağlıklı” yapar.</span>
+        </div>
+      </div>`;
+    hastalikBilgi.querySelector('[data-rol="hastalikGiderildi"]')
+      ?.addEventListener("click", hastalikGiderildi);
+  }
+
+  async function hastalikGiderildi() {
+    const ad = agac?.disease ? hastalikAdi(agac.disease) : "";
+    const onay = await confirmDialog(
+      `${code}: ${ad ? `"${ad}" kaydı silinsin` : "hastalık kaydı kaldırılsın"} ve ağaç ` +
+      `"Sağlıklı" olarak işaretlensin mi?`,
+      { okText: "Evet, giderildi", cancelText: "Vazgeç" }
+    );
+    if (!onay) return;
+    kayitDurumu("kaydediliyor");
+    try {
+      await store.setTreeField(code, "disease", null);
+      if (statusOf(agac) !== "Sağlıklı") {
+        await store.setTreeField(code, "status", "Sağlıklı");
+        grubuIsaretle("status", "Sağlıklı");
+        durumRozetiniYaz("Sağlıklı");
+      }
+      kayitDurumu("kaydedildi");
+      toast(`${code} sağlıklı olarak işaretlendi.`, "ok");
+      hastalikCiz();
+    } catch (err) {
+      console.error("[treeCard] Hastalık giderilemedi:", err);
+      kayitDurumu("hata");
+      toast(err?.message || "Hastalık kaydı güncellenemedi.", "err");
+    }
   }
 
   /** Bir grubun seçili işaretini günceller (veri yazmaz) */
@@ -1153,6 +1272,7 @@ export default function render(container, params, veriBeklendi = false) {
     }
     durumRozetiniYaz();
     elleEklenmeyiUygula();
+    hastalikCiz();
 
     // Metin alanları: KİRLİ ya da odaktaki alanın üzerine yazma!
     for (const field of TUM_ALANLAR) {
@@ -1449,7 +1569,13 @@ export default function render(container, params, veriBeklendi = false) {
   const saglikListe = R("saglikListe");
   const hTur = R("hTur");
   const hDurum = R("hDurum");
-  const hNeden = R("hNeden");
+  const hSorunAlan = R("hSorunAlan");
+  const hSorunEtiket = R("hSorunEtiket");
+  const hSorun = R("hSorun");
+  const hSorunBilgi = R("hSorunBilgi");
+  const hBelirtiKutu = R("hBelirtiKutu");
+  const hBelirtiGruplar = R("hBelirtiGruplar");
+  const hBelirtiSayac = R("hBelirtiSayac");
   const hMudahale = R("hMudahale");
   const hNot = R("hNot");
   const hFotoInput = R("hFotoInput");
@@ -1459,6 +1585,7 @@ export default function render(container, params, veriBeklendi = false) {
 
   let saglikFotoDosya = null;                  // seçilen dosya kaybolmasın
   let saglikYuklendi = false;                  // ilk veri geldi mi?
+  const seciliBelirti = new Set();            // seçilen belirti kimlikleri
 
   saglikListe.appendChild(iskelet(2));
 
@@ -1470,6 +1597,135 @@ export default function render(container, params, veriBeklendi = false) {
       : "Fotoğraf seçilmedi";
     hFotoBilgi.classList.toggle("tc-secildi", !!saglikFotoDosya);
   });
+
+  /** Tür seçimine göre durum listesi (yalnız konuyla ilgili seçenekler) */
+  function turDurumlari(tur) {
+    if (tur === "Kuruma") {
+      return HEALTH_STATUSES.filter((s) =>
+        s === "Kuruma başladı" || s === "İlerliyor" ||
+        s === "Tamamen kurudu" || s === "İyileşti"
+      );
+    }
+    return HEALTH_STATUSES.filter((s) =>
+      s !== "Kuruma başladı" && s !== "İlerliyor" && s !== "Tamamen kurudu"
+    );
+  }
+
+  function durumSecenekleriniDoldur() {
+    const liste = turDurumlari(hTur.value);
+    const onceki = hDurum.value;
+    hDurum.innerHTML = liste
+      .map((t) => `<option value="${attr(t)}">${esc(t)}</option>`).join("");
+    if (liste.includes(onceki)) hDurum.value = onceki;
+  }
+
+  /** Seçilen kayıt türüne göre hastalık / zararlı listesini doldurur */
+  function sorunSecenekleriniDoldur() {
+    const tur = hTur.value;
+    const sorunlu = HASTALIK_GRUPLARI.includes(tur);
+    hSorunAlan.hidden = !sorunlu;
+    if (!sorunlu) {
+      hSorun.innerHTML = "";
+      hSorun.value = "";
+      return;
+    }
+    hSorunEtiket.textContent = tur;
+    const onceki = hSorun.value;
+    const liste = HASTALIKLAR.filter((h) => h.grup === tur);
+    hSorun.innerHTML =
+      `<option value="">Seçiniz (isteğe bağlı)</option>` +
+      liste.map((h) => `<option value="${attr(h.id)}">${esc(h.ad)}</option>`).join("");
+    if (liste.some((h) => h.id === onceki)) hSorun.value = onceki;
+    else hSorun.value = "";
+  }
+
+  /** Belirti düğmeleri (bir kez kurulur) */
+  const belirtiDugmeleri = new Map();
+  for (const grup of BELIRTI_GRUPLARI) {
+    const liste = BELIRTILER.filter((b) => b.grup === grup);
+    if (!liste.length) continue;
+
+    const blok = yeni("div", "ts-grup");
+    blok.appendChild(yeni("h3", "ts-grup-ad", grup));
+
+    const izgara = yeni("div", "ts-chip-izgara");
+    for (const b of liste) {
+      const btn = yeni("button", "ts-chip");
+      btn.type = "button";
+      btn.dataset.belirti = b.id;
+      btn.setAttribute("aria-pressed", "false");
+
+      const onay = yeni("span", "ts-chip-onay", "✓");
+      onay.setAttribute("aria-hidden", "true");
+      btn.append(onay, yeni("span", "ts-chip-yazi", b.ad));
+
+      btn.addEventListener("click", () => belirtiDegistir(b.id));
+      izgara.appendChild(btn);
+      belirtiDugmeleri.set(b.id, btn);
+    }
+    blok.appendChild(izgara);
+    hBelirtiGruplar.appendChild(blok);
+  }
+
+  function belirtiDegistir(id) {
+    if (seciliBelirti.has(id)) seciliBelirti.delete(id);
+    else seciliBelirti.add(id);
+    const btn = belirtiDugmeleri.get(id);
+    if (btn) {
+      const acik = seciliBelirti.has(id);
+      btn.classList.toggle("secili", acik);
+      btn.setAttribute("aria-pressed", acik ? "true" : "false");
+    }
+    hBelirtiSayac.textContent = `${seciliBelirti.size} seçildi`;
+  }
+
+  function belirtileriTemizle() {
+    seciliBelirti.clear();
+    for (const btn of belirtiDugmeleri.values()) {
+      btn.classList.remove("secili");
+      btn.setAttribute("aria-pressed", "false");
+    }
+    hBelirtiSayac.textContent = "0 seçildi";
+  }
+
+  /** Seçilen hastalık / zararlı bilgi kartı */
+  function sorunBilgisiniCiz() {
+    const h = hSorun.value ? hastalikBul(hSorun.value) : null;
+    if (!h) {
+      hSorunBilgi.hidden = true;
+      hSorunBilgi.innerHTML = "";
+      return;
+    }
+    const gm = grupMeta(h.grup);
+    const belirtiAdlari = (h.belirtiler || []).map(belirtiAdi).filter(Boolean);
+    hSorunBilgi.hidden = false;
+    hSorunBilgi.innerHTML = `
+      <div class="tc-hastalik-kart">
+        <div class="tc-hastalik-ust">
+          <span class="tc-hastalik-buyuk" aria-hidden="true">${esc(h.ikon || gm.ikon)}</span>
+          <div class="tc-hastalik-ad-kutu">
+            <strong>${esc(h.ad)}</strong>
+            <span class="tc-hastalik-etken">${esc(gm.ikon)} ${esc(h.grup)}${h.etken ? " · " + esc(h.etken) : ""}</span>
+          </div>
+        </div>
+        <p class="tc-hastalik-kisa">${esc(h.kisa || "")}</p>
+        ${belirtiAdlari.length ? `
+        <p class="tc-hastalik-belirti-listesi"><b>Sık görülen belirtiler:</b>
+          ${belirtiAdlari.map((x) => `<span>${esc(x)}</span>`).join("")}</p>` : ""}
+        ${(h.bakim || []).length ? `
+        <details class="tc-hastalik-bakim">
+          <summary>Ne yapılabilir?</summary>
+          <ul>${h.bakim.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        </details>` : ""}
+      </div>`;
+  }
+
+  function turDegisti() {
+    durumSecenekleriniDoldur();
+    sorunSecenekleriniDoldur();
+    sorunBilgisiniCiz();
+    kuralIpucunuYaz();
+  }
 
   function kuralIpucunuYaz() {
     const hedef = saglikDurumKurali(hTur.value, hDurum.value);
@@ -1486,8 +1742,12 @@ export default function render(container, params, veriBeklendi = false) {
       hKural.className = "tc-kural-ipucu tc-uyari";
     }
   }
-  hTur.addEventListener("change", kuralIpucunuYaz);
+  hTur.addEventListener("change", turDegisti);
   hDurum.addEventListener("change", kuralIpucunuYaz);
+  hSorun.addEventListener("change", sorunBilgisiniCiz);
+  durumSecenekleriniDoldur();
+  sorunSecenekleriniDoldur();
+  sorunBilgisiniCiz();
   kuralIpucunuYaz();
 
   // Sağlık kaydı yazılamadan fotoğrafı yüklenmişse, tekrar denemede
@@ -1495,7 +1755,11 @@ export default function render(container, params, veriBeklendi = false) {
   let yuklenenSaglikFoto = null;   // { dosya, id }
 
   function saglikFormunuTemizle() {
-    hNeden.value = "";
+    hSorun.value = "";
+    hSorunBilgi.hidden = true;
+    hSorunBilgi.innerHTML = "";
+    belirtileriTemizle();
+    if (hBelirtiKutu) hBelirtiKutu.open = false;
     hMudahale.value = "";
     hNot.value = "";
     saglikFotoDosya = null;
@@ -1550,7 +1814,12 @@ export default function render(container, params, veriBeklendi = false) {
       // 2) Sağlık kaydı
       const tur = hTur.value;
       const durumDegeri = hDurum.value;
-      const neden = hNeden.value.trim();
+      const secilenHastalik = hSorun.value ? hastalikBul(hSorun.value) : null;
+      const belirtiAdlari = Array.from(seciliBelirti).map(belirtiAdi).filter(Boolean);
+      const nedenParcalari = [];
+      if (secilenHastalik) nedenParcalari.push(secilenHastalik.ad);
+      if (belirtiAdlari.length) nedenParcalari.push(belirtiAdlari.join(", "));
+      const neden = nedenParcalari.join(" — ");
       await store.addHealth(code, {
         type: tur,
         status: durumDegeri,
@@ -1564,7 +1833,7 @@ export default function render(container, params, veriBeklendi = false) {
       // hata verse bile kullanıcı "Kaydı Ekle"ye tekrar basıp aynı kaydı
       // ikinci kez eklemesin (eskiden form dolu kalıyor, kopya oluşuyordu).
       saglikFormunuTemizle();
-      toast("Hastalık / kuruma kaydı eklendi.", "ok");
+      toast("Sağlık kaydı eklendi.", "ok");
 
       try {
         await store.addHistory(code, {
@@ -1575,7 +1844,17 @@ export default function render(container, params, veriBeklendi = false) {
         console.error("[treeCard] Sağlık kaydının geçmiş girdisi yazılamadı:", err);
       }
 
-      // 3) Genel durum önerisi — habersiz DEĞİŞTİRMEZ, sorar
+      // 3) Seçilen hastalık / zararlı ağacın kaydına işlenir
+      if (secilenHastalik && durumDegeri !== "İyileşti" && agac?.disease !== secilenHastalik.id) {
+        try {
+          await store.setTreeField(code, "disease", secilenHastalik.id);
+        } catch (err) {
+          console.error("[treeCard] Hastalık alanı kaydedilemedi:", err);
+          toast(err?.message || "Hastalık bilgisi ağaca işlenemedi.", "err");
+        }
+      }
+
+      // 4) Genel durum önerisi — habersiz DEĞİŞTİRMEZ, sorar
       const hedef = saglikDurumKurali(tur, durumDegeri);
       const suAn = statusOf(agac);
       if (hedef && hedef !== suAn && !kapandi) {
@@ -1587,6 +1866,9 @@ export default function render(container, params, veriBeklendi = false) {
         if (onay) {
           try {
             await store.setTreeField(code, "status", hedef);   // geçmişe kendi yazar
+            if (hedef === "Sağlıklı" && agac?.disease) {
+              await store.setTreeField(code, "disease", null);
+            }
             toast(`Ağacın durumu "${hedef}" olarak güncellendi.`, "ok");
           } catch (err) {
             console.error("[treeCard] Durum güncellenemedi:", err);
@@ -1614,7 +1896,7 @@ export default function render(container, params, veriBeklendi = false) {
       saglikListe.appendChild(bosDurum(
         "🩺",
         "Kayıt yok",
-        "Bu ağaç için henüz hastalık veya kuruma kaydı girilmemiş."
+        "Bu ağaç için henüz sağlık kaydı girilmemiş."
       ));
       return;
     }
@@ -1991,6 +2273,7 @@ export default function render(container, params, veriBeklendi = false) {
       ["Cinsiyet", agac?.gender],
       ["Aşı durumu", agac?.grafted],
       ["Ürün durumu", agac?.product],
+      ["Hastalık", agac?.disease ? hastalikAdi(agac.disease) : null],
       ["Dikim yılı", agac?.plantYear],
       ["Anaç", agac?.rootstock],
       ["Aşı çeşidi", agac?.variety],

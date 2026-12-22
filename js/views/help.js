@@ -17,7 +17,7 @@ export default function render(container) {
         <ol class="yd-liste">
           <li><strong>Bahçeler:</strong> Yeni bahçe ekleyin; uydu görüntüsü üzerinden sınırı ve varsa yolları çizin veya hazır ızgara düzeni kullanın. Yol alanlarına ağaç yerleşmez.</li>
           <li><strong>Harita:</strong> Sıra ve ağaçlara tıklayın. Ağaca tıklayınca ağaç kartı açılır; sağ paneldeki “Detaylı Kart” da aynı kartı açar.</li>
-          <li><strong>Ağaç Kartı:</strong> Cinsiyet, durum, aşı ve ürün bilgisini tek dokunuşla güncelleyin; not ve fotoğraf ekleyin.</li>
+          <li><strong>Ağaç Kartı:</strong> Cinsiyet, durum, aşı ve ürün bilgisini tek dokunuşla güncelleyin; not ve fotoğraf ekleyin. Sağlık sekmesinde kayıt türünü ve durumu seçin; hastalık, zararlı ve belirtileri yazmak yerine listeden işaretleyin.</li>
           <li><strong>Ağaçlar:</strong> Tüm ağaçları arayın, filtreleyin, CSV indirin ve toplu güncelleme yapın.</li>
           <li><strong>Yedek:</strong> Üst bardaki “Verileri Yedekle” düğmesi tüm kayıtları JSON dosyası olarak indirir.</li>
         </ol>
@@ -28,7 +28,8 @@ export default function render(container) {
         <dl class="yd-sayfalar">
           <div><dt>Ana Sayfa</dt><dd>Özet sayılar, durum dağılımı, son güncellemeler ve bahçe kartları.</dd></div>
           <div><dt>Bahçeler</dt><dd>Bahçe ekleme, düzenleme, silme ve haritaya geçiş.</dd></div>
-          <div><dt>Ağaçlar</dt><dd>Aranabilir tablo, filtre, sıralama, toplu işlem, CSV ve sayfalama.</dd></div>
+          <div><dt>Ağaçlar</dt><dd>Aranabilir tablo, filtre, sıralama, toplu işlem, CSV ve sayfalama. “Hastalıklı ağaçlar” düğmesi yalnız hastalıklı ağaçları süzer; satırdaki “Hastalık giderildi” düğmesi hastalığı kaldırır ve ağacı sağlıklı yapar.</dd></div>
+          <div><dt>Hastalık Teşhisi</dt><dd>Ağaçta görülen belirtileri seçin; uyabilecek hastalık, zararlı ve besin eksikliği sıralanır.</dd></div>
           <div><dt>Harita</dt><dd>Sıra/sütun ızgarası, seçili ağaç özeti, durum özeti, filtre ve aralık kaydırıcıları.</dd></div>
           <div><dt>Faaliyetler</dt><dd>İlaçlama, gübreleme, budama, sulama, aşılama ve hasat kayıtları.</dd></div>
           <div><dt>Raporlar</dt><dd>Durum dağılımı, aylık eğilimler ve dışa aktarma.</dd></div>
@@ -79,7 +80,7 @@ export default function render(container) {
 
       <section class="panel yd-kart yd-surum">
         <div class="panel-head"><h2>Sürüm Bilgisi</h2></div>
-        <p><strong>Fıstık Bahçesi Takip Sistemi</strong> — v19.0</p>
+        <p><strong>Fıstık Bahçesi Takip Sistemi</strong> — v20.0</p>
         <p class="dim">Yerel-öncelikli (local-first) PWA · Çevrimdışı çalışır · Veriler cihazda saklanır.</p>
         <p class="dim">© 2026 Fıstık Bahçesi Takip. Tüm hakları saklıdır.</p>
       </section>

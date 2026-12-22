@@ -98,7 +98,7 @@ yedekler "daha yeni sürüm" diye reddedilir.
 - **Ağaç kartı:** Durum, cinsiyet, aşı, ürün durumu tek dokunuşla;
   dikim yılı, anaç, aşı çeşidi, dikim mesafesi, boy, gövde çapı, taç
   genişliği, GPS, durum puanı, hasat (kg), not ve fotoğraflar.
-- **Sağlık kaydı:** Hastalık / kuruma gözlemleri, tarihçesiyle birlikte.
+- **Sağlık kaydı:** Hastalık / zararlı / besin eksikliği / kuruma gözlemleri; tür, durum, hastalık ve belirtiler listeden seçilir, tarihçesiyle birlikte saklanır.
 - **Faaliyetler:** Sulama, gübreleme, ilaçlama, budama, sürüm, ot
   mücadelesi, hasat, aşılama — kaydedilir **ve listelenir**.
 - **Raporlar:** Bahçe / durum / aşı / ürün / cinsiyet filtreleri,
@@ -289,7 +289,7 @@ Yedekleme Ayarlar ekranından yapılır.
   değiştirir.
 - **Geliştirici kuralı:** `sw.js` içindeki `CACHE_VERSION` değeri her
   dosya değişikliğinde **elle yükseltilir** (güncel sürüm
-  `s-firebase-siz-19`; ör. `s-firebase-siz-19` → `s-firebase-siz-20`). Aksi
+  `s-firebase-siz-21`; ör. `s-firebase-siz-21` → `s-firebase-siz-22`). Aksi
   halde tarayıcı eski kabuğu önbellekten vermeye devam eder.
 
 ---
@@ -449,8 +449,9 @@ Tümü `js/layout.js` içinde tek yerde tanımlıdır; ekranlar buradan okur.
 - **Ürün:** Ürün yok · Az · Orta · İyi · Çok iyi
 - **Faaliyet:** Sulama · Gübreleme · İlaçlama · Budama · Sürüm / Toprak İşleme · Ot Mücadelesi · Hasat · Aşılama · Diğer
 - **Kapsam:** Tüm bahçe · Belirli sıralar · Belirli bölge · Seçilen ağaçlar
-- **Sağlık kayıt türü:** Hastalık · Kuruma
-- **Sağlık durumu:** Belirti görüldü · Hafif · Orta · Şiddetli · Kuruma başladı · İlerliyor · Tamamen kurudu · İyileşti
+- **Sağlık kayıt türü:** Hastalık · Zararlı · Besin Eksikliği · Kuruma
+- **Sağlık durumu (hastalık, zararlı, besin eksikliği):** Belirti görüldü · Hafif · Orta · Şiddetli · İyileşti
+- **Sağlık durumu (kuruma):** Kuruma başladı · İlerliyor · Tamamen kurudu · İyileşti
 
 ### Sınırlar
 

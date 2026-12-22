@@ -32,7 +32,7 @@ const TEMA_ANAHTARI = "fistik.theme";
 const TEMA_RENGI = { light: "#eef0ee", dark: "#0f1c14" };
 
 /** Sürüm bilgisi (üst bar rozeti ve kenar menü altı) */
-const SURUM = "v19";
+const SURUM = "v20";
 
 /** Tek tip çizgi ikonlar (24x24, currentColor) */
 const svg = (d) => `<svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -45,14 +45,16 @@ const IKON = {
   rapor: svg('<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'),
   takvim: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>'),
   notlar: svg('<path d="M5 3h11l4 4v14H5z"/><path d="M16 3v4h4M9 12h7M9 16h5"/>'),
+  teshis: svg('<path d="M5 3v6a4 4 0 0 0 8 0V3"/><path d="M9 13v2a5 5 0 0 0 10 0v-2"/><circle cx="19" cy="10" r="2"/>'),
   ayar: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-4v-.1A1.7 1.7 0 0 0 9 19.3a1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H3v-4h.1A1.7 1.7 0 0 0 4.7 9a1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.7 1.7 1.7 0 0 0 10 3h4a1.7 1.7 0 0 0 1 1.7 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.1v4H21a1.7 1.7 0 0 0-1.6 1z"/>')
 };
 
-/** Sol menüdeki 9 sayfa */
+/** Sol menüdeki sayfalar */
 const NAV = [
   { hash: "#/",         ikon: IKON.ana,      ad: "Ana Sayfa" },
   { hash: "#/bahceler", ikon: IKON.bahce,    ad: "Bahçeler" },
   { hash: "#/agaclar",  ikon: IKON.agac,     ad: "Ağaçlar" },
+  { hash: "#/teshis",   ikon: IKON.teshis,   ad: "Hastalık Teşhisi" },
   { hash: "#/harita",   ikon: IKON.harita,   ad: "Harita" },
   { hash: "#/faaliyet", ikon: IKON.faaliyet, ad: "Faaliyetler" },
   { hash: "#/rapor",    ikon: IKON.rapor,    ad: "Raporlar" },
@@ -419,6 +421,7 @@ registerRoute("#/harita", async (kap, params, gecerliMi) => {
 }, { ad: (p) => GARDENS[p?.query?.get("bahce")]?.name || "Harita", nav: "#/harita" });
 registerRoute("#/agac/:code",   gecYukle("./views/treeCard.js"), { ad: (p) => p.code, nav: "#/harita" });
 registerRoute("#/agaclar",      gecYukle("./views/trees.js"),    { ad: "Ağaçlar",   nav: "#/agaclar" });
+registerRoute("#/teshis",       gecYukle("./views/diagnosis.js"), { ad: "Hastalık Teşhisi", nav: "#/teshis" });
 registerRoute("#/faaliyet",     gecYukle("./views/activity.js"), { ad: "Faaliyetler", nav: "#/faaliyet" });
 registerRoute("#/rapor",        gecYukle("./views/reports.js"),  { ad: "Raporlar",  nav: "#/rapor" });
 registerRoute("#/takvim",       gecYukle("./views/calendar.js"), { ad: "Takvim",    nav: "#/takvim" });
@@ -514,7 +517,7 @@ function kabugaGec() {
         <button type="button" class="yan-kapat" id="yanKapat" aria-label="Menüyü kapat">✕</button>
         <nav class="nav" id="anaNav" aria-label="Ana menü">${navHtml}</nav>
         <div class="yan-bahceler" id="yanBahceler"></div>
-        <p class="yan-alt">v19.0 © 2026</p>
+        <p class="yan-alt">v20.0 © 2026</p>
       </aside>
 
       <main class="wrap app-main" id="gorunum" tabindex="-1"></main>

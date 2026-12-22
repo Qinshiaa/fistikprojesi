@@ -80,6 +80,9 @@ function bahcePanelHtml(bahceId, sayim) {
   const uyduYol = uyduYolSayisi
     ? `<span class="badge">🛣️ ${uyduYolSayisi} yol</span>`
     : "";
+  const olcu = g.spacing
+    ? `<span class="badge">📏 Sıra arası ${esc(String(g.spacing.row))} m · ağaç arası ${esc(String(g.spacing.tree))} m</span>`
+    : "";
   const bilgi = g.info || null;
   const bilgiParcalari = [];
   if (bilgi) {
@@ -130,6 +133,7 @@ function bahcePanelHtml(bahceId, sayim) {
         <span class="badge">➡️ Sağ: ${esc(g.dir.right)}</span>
         ${yol}
         ${uyduYol}
+        ${olcu}
       </div>
       ${bilgiHtml}
       ${notHtml}
@@ -169,7 +173,8 @@ function yeniTaslak() {
     rowCounts: Array.from({ length: 10 }, () => 10),
     rowStarts: Array.from({ length: 10 }, () => 1),
     dir: { top: "KUZEY", bottom: "GÜNEY", left: "BATI", right: "DOĞU" },
-    roadAfterRow: 0
+    roadAfterRow: 0,
+    spacing: { tree: 6, row: 7, margin: 2 }
   };
 }
 
@@ -263,6 +268,10 @@ function duzenleyiciAc(kap, id, kapat) {
     kapat();
     return;
   }
+  // Dikim ölçüleri: eski (haritasız) bahçelerde yoktur; varsayılanla başlar.
+  if (!t.spacing || typeof t.spacing !== "object") {
+    t.spacing = { tree: 6, row: 7, margin: 2 };
+  }
   let duzensiz = !duzMu(t);
 
   kap.innerHTML = `
@@ -327,6 +336,33 @@ function duzenleyiciAc(kap, id, kapat) {
           <div class="field-hint">Yol kaçıncı sıradan sonra geçiyorsa onu yazın. Yol yoksa 0 bırakın.</div>
         </div>
 
+        <h3 class="mt-4">Dikim ölçüleri</h3>
+        <p class="field-hint mb-3">
+          Ağaçlar arasındaki ve sıralar arasındaki mesafe. Bahçeyi sonradan uydu
+          haritasına geçirdiğinizde bu ölçüler hazır gelir ve ağaçlar buna göre
+          yerleştirilir.
+        </p>
+        <div class="gw-ayar-grid bd-olcu-grid">
+          <div class="field">
+            <label for="bdAgacAralik">Ağaç arası (m)</label>
+            <input type="number" id="bdAgacAralik" inputmode="decimal" min="0.5" max="50" step="0.5"
+                   value="${attr(t.spacing.tree)}">
+            <div class="field-error" id="bdAgacHata"></div>
+          </div>
+          <div class="field">
+            <label for="bdSiraAralik">Sıra arası (m)</label>
+            <input type="number" id="bdSiraAralik" inputmode="decimal" min="0.5" max="50" step="0.5"
+                   value="${attr(t.spacing.row)}">
+            <div class="field-error" id="bdSiraHata"></div>
+          </div>
+          <div class="field">
+            <label for="bdKenarBosluk">Kenar boşluğu (m)</label>
+            <input type="number" id="bdKenarBosluk" inputmode="decimal" min="0.5" max="50" step="0.5"
+                   value="${attr(t.spacing.margin)}">
+            <div class="field-error" id="bdKenarHata"></div>
+          </div>
+        </div>
+
         <h3 class="mt-4">Önizleme</h3>
         <p id="bdOzet" class="mb-3" aria-live="polite"></p>
         <div id="bdOnizleme"></div>
@@ -347,6 +383,8 @@ function duzenleyiciAc(kap, id, kapat) {
     form: $("#bdForm"), ad: $("#bdAd"), sira: $("#bdSira"), sutun: $("#bdSutun"),
     yol: $("#bdYol"), tablo: $("#bdSiraTablo"), tabloIc: $("#bdSiraTabloIc"),
     ozet: $("#bdOzet"), onizleme: $("#bdOnizleme"), uyari: $("#bdUyari"),
+    agacAralik: $("#bdAgacAralik"), siraAralik: $("#bdSiraAralik"), kenarBosluk: $("#bdKenarBosluk"),
+    agacHata: $("#bdAgacHata"), siraHata: $("#bdSiraHata"), kenarHata: $("#bdKenarHata"),
     kaydet: $("#bdKaydet")
   };
 
@@ -392,8 +430,41 @@ function duzenleyiciAc(kap, id, kapat) {
     return liste;
   }
 
+  /** Dikim ölçüsü kutusunu okur (virgül de kabul edilir) */
+  function olcuOku(inp) {
+    const s = String(inp?.value ?? "").trim().replace(",", ".");
+    if (!s) return NaN;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  /** Dikim ölçülerini denetler; geçerliyse taslağa yazar */
+  function olculariUygula() {
+    const agac = olcuOku(el.agacAralik);
+    const sira = olcuOku(el.siraAralik);
+    const kenar = olcuOku(el.kenarBosluk);
+    const aralikta = (n) => Number.isFinite(n) && n >= 0.5 && n <= 50;
+    el.agacHata.textContent = aralikta(agac) ? "" : "Ağaç arası 0,5 ile 50 metre arasında olmalı.";
+    el.siraHata.textContent = aralikta(sira) ? "" : "Sıra arası 0,5 ile 50 metre arasında olmalı.";
+    el.kenarHata.textContent = aralikta(kenar) ? "" : "Kenar boşluğu 0,5 ile 50 metre arasında olmalı.";
+    if (!(aralikta(agac) && aralikta(sira) && aralikta(kenar))) return false;
+    t.spacing = {
+      tree: Math.round(agac * 100) / 100,
+      row: Math.round(sira * 100) / 100,
+      margin: Math.round(kenar * 100) / 100
+    };
+    return true;
+  }
+
   /** Taslağı denetler, özeti ve önizlemeyi günceller */
   function guncelle() {
+    if (!olculariUygula()) {
+      el.ozet.textContent = "";
+      el.onizleme.innerHTML = "";
+      el.uyari.textContent = t.id ? "Dikim ölçülerini düzeltin." : "";
+      el.kaydet.disabled = true;
+      return null;
+    }
     const { tanim, hata } = validateGardenDef(t);
     if (hata) {
       el.ozet.textContent = "";
@@ -405,7 +476,10 @@ function duzenleyiciAc(kap, id, kapat) {
     el.kaydet.disabled = false;
     el.ozet.innerHTML =
       `<b>${tanim.rows}</b> sıra · toplam <b>${tanim.total}</b> ağaç` +
-      (tanim.roadAfterRow ? ` · ${tanim.roadAfterRow}. sıradan sonra yol` : "");
+      (tanim.roadAfterRow ? ` · ${tanim.roadAfterRow}. sıradan sonra yol` : "") +
+      (tanim.spacing
+        ? ` · dikim: sıra arası ${esc(String(tanim.spacing.row))} m, ağaç arası ${esc(String(tanim.spacing.tree))} m`
+        : "");
     el.onizleme.innerHTML = onizlemeHtml(tanim);
 
     const disari = yeni ? [] : disaridaKalanlar(tanim);
@@ -443,6 +517,10 @@ function duzenleyiciAc(kap, id, kapat) {
     t.roadAfterRow = n >= 0 ? n : 0;
     guncelle();
   });
+
+  for (const inp of [el.agacAralik, el.siraAralik, el.kenarBosluk]) {
+    inp.addEventListener("input", () => guncelle());
+  }
 
   kap.querySelectorAll('input[name="bdSekil"]').forEach((r) => {
     r.addEventListener("change", () => {

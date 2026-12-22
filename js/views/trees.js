@@ -12,6 +12,7 @@ import {
   GARDENS, GARDEN_IDS, allCodesGlobal, parseCode, ordinalInRow,
   STATUSES_WITH_NONE, GRAFTS, statusOf, statusMeta
 } from "../layout.js";
+import { hastalikAdi, hastalikBul } from "../diseases.js";
 
 const SAYFA_BOYU = 25;
 
@@ -56,6 +57,12 @@ export default function render(container, params) {
           </select>
         </label>
       </div>
+      <div class="ag-hizli-filtre">
+        <button type="button" class="ag-filtre-cip" id="agHastalikli" aria-pressed="false">
+          <span aria-hidden="true">🐛</span> Hastalıklı ağaçlar
+          <span class="ag-filtre-sayi" id="agHastalikliSayi">0</span>
+        </button>
+      </div>
       <p class="dim ag-sonuc" id="agSonuc" role="status" aria-live="polite">Yükleniyor…</p>
     </section>
 
@@ -89,6 +96,7 @@ export default function render(container, params) {
               <th><button type="button" class="ag-sirala" data-sort="status">Durum <span aria-hidden="true"></span></button></th>
               <th><button type="button" class="ag-sirala" data-sort="grafted">Aşı <span aria-hidden="true"></span></button></th>
               <th><button type="button" class="ag-sirala" data-sort="product">Ürün <span aria-hidden="true"></span></button></th>
+              <th><button type="button" class="ag-sirala" data-sort="disease">Hastalık <span aria-hidden="true"></span></button></th>
               <th><button type="button" class="ag-sirala" data-sort="updated">Son Güncelleme <span aria-hidden="true"></span></button></th>
             </tr>
           </thead>
@@ -111,13 +119,21 @@ export default function render(container, params) {
     toplu: container.querySelector("#agToplu"),
     secimSayi: container.querySelector("#agSecimSayi"),
     topluAlan: container.querySelector("#agTopluAlan"),
-    topluDeger: container.querySelector("#agTopluDeger")
+    topluDeger: container.querySelector("#agTopluDeger"),
+    hastalikli: container.querySelector("#agHastalikli"),
+    hastalikliSayi: container.querySelector("#agHastalikliSayi")
   };
+
+  /** Yalnız hastalıklı (veya hastalığı işaretli) ağaçları göster */
+  let sadeceHastalikli = false;
 
   if (GARDEN_IDS.length === 1) el.bahce.value = GARDEN_IDS[0];
   if (params?.query?.get("bahce") && GARDENS[params.query.get("bahce")]) {
     el.bahce.value = params.query.get("bahce");
   }
+  // Bağlantıdan gelen ön filtre: #/agaclar?durum=Hastalıklı
+  const qDurum = params?.query?.get("durum");
+  if (qDurum && STATUSES_WITH_NONE.includes(qDurum)) el.durum.value = qDurum;
 
   let agaclar = new Map();
   let sayfa = 1;
@@ -127,6 +143,20 @@ export default function render(container, params) {
   function rozet(st) {
     const m = statusMeta(st);
     return `<span class="rozet-durum" data-st="${attr(m.cssKey || "none")}"><span aria-hidden="true">${esc(m.icon || "•")}</span> ${esc(st)}</span>`;
+  }
+
+  /** Bir ağaç "hastalıklı" sayılır mı? (durum ya da seçili hastalık) */
+  function hastalikliMi(t) {
+    return statusOf(t) === "Hastalıklı" || !!(t && t.disease);
+  }
+
+  /** Hastalıklı ağaç sayısı (tüm bahçeler) */
+  function hastalikliSayisi() {
+    let n = 0;
+    for (const code of allCodesGlobal()) {
+      if (hastalikliMi(agaclar.get(code) || null)) n++;
+    }
+    return n;
   }
 
   function satirlar() {
@@ -146,8 +176,10 @@ export default function render(container, params) {
       if (fBahce && p.gardenId !== fBahce) continue;
       if (fDurum && st !== fDurum) continue;
       if (fAsi && (t?.grafted || "") !== fAsi) continue;
+      if (sadeceHastalikli && !hastalikliMi(t)) continue;
+      const disease = t?.disease ? hastalikAdi(t.disease) : "";
       if (q) {
-        const metin = [code, g.name, t?.rootstock, t?.variety, t?.notes, t?.gps]
+        const metin = [code, g.name, t?.rootstock, t?.variety, t?.notes, t?.gps, disease]
           .filter(Boolean).join(" ").toLocaleLowerCase("tr-TR");
         if (!metin.includes(q)) continue;
       }
@@ -155,6 +187,8 @@ export default function render(container, params) {
         code, gardenId: p.gardenId, gardenName: g.name, row: p.row, col: p.col,
         siraIci: ordinalInRow(p.gardenId, p.row, p.col),
         tree: t, status: st, grafted: t?.grafted || "", product: t?.product || "",
+        disease, diseaseId: t?.disease || "",
+        hastalikli: hastalikliMi(t),
         updated: t?.updatedAt || t?.addedAt || ""
       });
     }
@@ -169,6 +203,7 @@ export default function render(container, params) {
         case "status": x = a.status; y = b.status; break;
         case "grafted": x = a.grafted; y = b.grafted; break;
         case "product": x = a.product; y = b.product; break;
+        case "disease": x = a.disease || ""; y = b.disease || ""; break;
         case "updated": x = a.updated || ""; y = b.updated || ""; break;
         default: x = a.code; y = b.code;
       }
@@ -182,6 +217,21 @@ export default function render(container, params) {
     const alan = el.topluAlan.value;
     const liste = alan === "grafted" ? GRAFTS : STATUSES_WITH_NONE.filter((s) => s !== "Kayıtsız");
     el.topluDeger.innerHTML = liste.map((x) => `<option value="${attr(x)}">${esc(x)}</option>`).join("");
+  }
+
+  /** Hastalık sütunu: hastalık adı + "Hastalık giderildi" düğmesi */
+  function hastalikHucreHtml(x) {
+    if (!x.hastalikli) return `<span class="dim">—</span>`;
+    const h = x.diseaseId ? hastalikBul(x.diseaseId) : null;
+    const ad = h
+      ? `<span class="ag-hastalik-ad"><span aria-hidden="true">${esc(h.ikon || "🐛")}</span> ${esc(h.ad)}</span>`
+      : `<span class="ag-hastalik-ad ag-hastalik-belirsiz">Hastalık seçilmedi</span>`;
+    return `
+      <div class="ag-hastalik-kutu">
+        ${ad}
+        <button type="button" class="btn btn-sm btn-iyilesti" data-iyilesti="${attr(x.code)}"
+                title="Hastalığı kaldır ve ağacı sağlıklı yap">✓ Hastalık giderildi</button>
+      </div>`;
   }
 
   function secimGuncelle(sayfaKodlari) {
@@ -208,6 +258,17 @@ export default function render(container, params) {
       ? `${liste.length} ağaç bulundu${secili.size ? ` · ${secili.size} ağaç seçili` : ""}.`
       : "Bu filtrelerle eşleşen ağaç yok.";
 
+    const hastalikliToplam = hastalikliSayisi();
+    if (el.hastalikliSayi) el.hastalikliSayi.textContent = String(hastalikliToplam);
+    if (el.hastalikli) {
+      el.hastalikli.classList.toggle("secili", sadeceHastalikli);
+      el.hastalikli.setAttribute("aria-pressed", sadeceHastalikli ? "true" : "false");
+      el.hastalikli.classList.toggle("bos", hastalikliToplam === 0);
+      el.hastalikli.title = sadeceHastalikli
+        ? "Hastalıklı ağaç filtresini kapat"
+        : "Yalnız hastalıklı ağaçları göster";
+    }
+
     el.govde.innerHTML = parca.length ? parca.map((x) => `
       <tr data-code="${attr(x.code)}" tabindex="0" class="ag-satir${secili.has(x.code) ? " secili" : ""}">
         <td class="ag-onay"><input type="checkbox" data-sec="${attr(x.code)}" aria-label="${attr(x.code + " ağacını seç")}" ${secili.has(x.code) ? "checked" : ""}></td>
@@ -218,9 +279,10 @@ export default function render(container, params) {
         <td>${rozet(x.status)}</td>
         <td>${x.grafted ? esc(x.grafted) : "<span class=\"dim\">—</span>"}</td>
         <td>${x.product ? esc(x.product) : "<span class=\"dim\">—</span>"}</td>
+        <td class="ag-hastalik-hucre">${hastalikHucreHtml(x)}</td>
         <td>${x.updated ? esc(fmtDateTime(x.updated)) : "<span class=\"dim\">—</span>"}</td>
       </tr>`).join("") : `
-      <tr><td colspan="9">
+      <tr><td colspan="10">
         <div class="empty-state">
           <span class="empty-icon" aria-hidden="true">🌳</span>
           <h3>Ağaç bulunamadı</h3>
@@ -246,9 +308,42 @@ export default function render(container, params) {
     location.hash = "#/agac/" + encodeURIComponent(code);
   }
 
+  /** Hastalığı kaldırır ve ağacı sağlıklı yapar */
+  async function hastalikGiderildi(code) {
+    const t = agaclar.get(code) || null;
+    const hAd = t?.disease ? hastalikAdi(t.disease) : "";
+    const evet = await confirmDialog(
+      `${code} ağacında ${hAd ? `"${hAd}" kaydı silinsin ve ağaç` : "hastalık kaydı kaldırılsın ve ağaç"} ` +
+      `"Sağlıklı" olarak işaretlensin mi?`, 
+      { okText: "Evet, giderildi", cancelText: "Vazgeç" }
+    );
+    if (!evet) return;
+    try {
+      if (t?.disease) await store.setTreeField(code, "disease", null);
+      if (statusOf(t) !== "Sağlıklı") await store.setTreeField(code, "status", "Sağlıklı");
+      toast(`${code} sağlıklı olarak işaretlendi.`, "ok");
+      ciz();
+    } catch (err) {
+      console.error("[trees] Hastalık giderilemedi:", err);
+      toast(err?.message || "Hastalık kaydı güncellenemedi.", "err");
+    }
+  }
+
+  el.hastalikli?.addEventListener("click", () => {
+    sadeceHastalikli = !sadeceHastalikli;
+    sayfa = 1;
+    ciz();
+  });
+
   el.govde.addEventListener("click", (e) => {
     const hedef = e.target instanceof Element ? e.target : null;
     if (!hedef) return;
+    const iyilesti = hedef.closest("[data-iyilesti]");
+    if (iyilesti) {
+      e.stopPropagation();
+      hastalikGiderildi(iyilesti.dataset.iyilesti);
+      return;
+    }
     const cb = hedef.closest("input[data-sec]");
     if (cb) {
       e.stopPropagation();
@@ -332,10 +427,11 @@ export default function render(container, params) {
 
   container.querySelector("#agCsv").addEventListener("click", () => {
     const liste = satirlar();
-    const basliklar = ["Kod", "Bahçe", "Sıra", "Ağaç No", "Durum", "Aşı Durumu", "Ürün Durumu", "Anaç", "Aşı Çeşidi", "Dikim Yılı", "Hasat (kg)", "Not", "Son Güncelleme"];
+    const basliklar = ["Kod", "Bahçe", "Sıra", "Ağaç No", "Durum", "Aşı Durumu", "Ürün Durumu", "Hastalık", "Anaç", "Aşı Çeşidi", "Dikim Yılı", "Hasat (kg)", "Not", "Son Güncelleme"];
     const hucre = (v) => `"${String(v ?? "").replaceAll('"', '""').replaceAll("\n", " ")}"`;
     const satirlarCsv = liste.map((x) => [
       x.code, x.gardenName, x.row, x.siraIci, x.status, x.tree?.grafted || "", x.tree?.product || "",
+      x.disease || "",
       x.tree?.rootstock || "", x.tree?.variety || "", x.tree?.plantYear || "", x.tree?.harvestKg || "",
       x.tree?.notes || "", x.updated ? fmtDateTime(x.updated) : ""
     ].map(hucre).join(";"));

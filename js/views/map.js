@@ -47,6 +47,7 @@ import {
   subscribeTrees, treesSnapshot, bulkSetField,
   addManualTree, deleteTree, storageInfo
 } from "../store.js";
+import { hastalikBul } from "../diseases.js";
 
 /* ==================================================================
  * SABİTLER VE KÜÇÜK YARDIMCILAR
@@ -815,6 +816,7 @@ export default function render(container, params = {}) {
     const siraIci = ordinalInRow(g.id, row, col);
     const asi = t?.grafted || "Belirtilmedi";
     const urun = t?.product || "—";
+    const hastalik = t?.disease ? hastalikBul(t.disease) : null;
     el.seciliKart.innerHTML = `
       <div class="panel-head"><h2>Seçili Ağaç Özeti</h2></div>
       <div class="map-secili-bas">
@@ -827,6 +829,7 @@ export default function render(container, params = {}) {
         <div><dt>Durum</dt><dd><span class="map-mini-ikon" data-st="${attr(m.cssKey)}" aria-hidden="true">${esc(m.icon)}</span> ${esc(st)}</dd></div>
         <div><dt>Aşı</dt><dd><span aria-hidden="true">🪄</span> ${esc(asi)}</dd></div>
         <div><dt>Ürün</dt><dd><span aria-hidden="true">🌰</span> ${esc(urun)}</dd></div>
+        ${hastalik ? `<div><dt>Hastalık</dt><dd><span aria-hidden="true">${esc(hastalik.ikon || "🐛")}</span> ${esc(hastalik.ad)}</dd></div>` : ""}
       </dl>
       <button type="button" class="btn map-detay-btn" data-detay="${attr(code)}">Detaylı Kart</button>`;
   }

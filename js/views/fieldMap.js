@@ -19,7 +19,8 @@ import * as store from "../store.js";
 import { esc, attr, toast, confirmDialog } from "../util.js";
 import {
   GARDENS, STATUS_META, statusOf, allCodes, isAddableCell,
-  makeCode, maxRows, maxCols, parseCode
+  makeCode, maxRows, maxCols, parseCode, parseCodeFormat, isRecorded, isManual,
+  SIRA_SINIRI, SUTUN_SINIRI
 } from "../layout.js";
 import {
   fieldToLocal, localToField, fieldPointToLocal, validateField, fieldAreaM2,
@@ -27,7 +28,11 @@ import {
   FIELD_MIN_KOSE, FIELD_MAX_KOSE, FIELD_MAX_MESAFE,
   FIELD_MIN_YOL_KOSE, FIELD_MAX_YOL, FIELD_MAX_YOL_KOSE
 } from "../field.js";
-import { noktaEngellerdeMi, ENGE_PAYI_VARSAYILAN } from "../planting.js";
+import {
+  noktaEngellerdeMi, ENGE_PAYI_VARSAYILAN, dizilimUret, dizilimKodlari,
+  enUzunKenarAcisi, BOSLUK_MIN, BOSLUK_MAX
+} from "../planting.js";
+import { hastalikAdi, hastalikBul } from "../diseases.js";
 
 /** Esri World Imagery karo adresi (sihirbazla aynı) */
 const KARO_ADRESI =
@@ -133,6 +138,8 @@ export default function render(container, params = {}) {
     yollar: [],            // [{corners:[{lat,lng}]}] yol alanları (kayıtlı/taslak)
     yolAktif: [],          // [{lat, lng}] çizilmekte olan yol
     mod: "sinir",          // "sinir" | "yol"
+    kurulumOnizleme: null, // uyduya geçirmede dizilim önizlemesi
+    kurulumYonDokunuldu: false,
     islemde: false,
     yokEdildi: false
   };
@@ -215,10 +222,57 @@ export default function render(container, params = {}) {
           </div>
         </div>
         <p class="fm-bilgi" id="fmKurulumBilgi" aria-live="polite"></p>
-        <div class="btn-row mt-3">
-          <button type="button" class="btn btn-primary btn-sm" id="fmKurulumKaydetBtn">💾 Sınırı kaydet</button>
+        <div class="fm-kurulum-ayar" id="fmKurulumAyar">
+          <div class="fm-ayar-bas">
+            <h3 class="fm-kurulum-bas">Dikim ayarları</h3>
+            <span class="dim">Ağaçlar bu ölçülere göre otomatik yerleşir</span>
+          </div>
+          <div class="gw-ayar-grid fm-ayar-grid">
+            <div class="field">
+              <label for="fmKAgac">Ağaç aralığı (m)</label>
+              <input type="number" id="fmKAgac" inputmode="decimal" min="${BOSLUK_MIN}" max="${BOSLUK_MAX}" step="0.5" value="${attr(g.spacing?.tree ?? 6)}">
+              <div class="field-error" id="fmKAgacHata"></div>
+            </div>
+            <div class="field">
+              <label for="fmKSira">Sıra aralığı (m)</label>
+              <input type="number" id="fmKSira" inputmode="decimal" min="${BOSLUK_MIN}" max="${BOSLUK_MAX}" step="0.5" value="${attr(g.spacing?.row ?? 7)}">
+              <div class="field-error" id="fmKSiraHata"></div>
+            </div>
+            <div class="field">
+              <label for="fmKYon">Sıra yönü (derece)</label>
+              <div class="gw-yon-satir">
+                <input type="number" id="fmKYon" inputmode="decimal" min="0" max="359" step="1" value="0">
+                <button type="button" class="btn btn-sm" id="fmKYonAyarla">En uzun kenara göre ayarla</button>
+              </div>
+              <div class="field-error" id="fmKYonHata"></div>
+            </div>
+            <div class="field">
+              <label for="fmKKenar">Kenar boşluğu (m)</label>
+              <input type="number" id="fmKKenar" inputmode="decimal" min="${BOSLUK_MIN}" max="${BOSLUK_MAX}" step="0.5" value="${attr(g.spacing?.margin ?? 2)}">
+              <div class="field-error" id="fmKKenarHata"></div>
+            </div>
+            <div class="field">
+              <label for="fmKHizalama">Sıra hizalama</label>
+              <select id="fmKHizalama">
+                <option value="eniyi" selected>En iyi sığdır (önerilen)</option>
+                <option value="orta">Ortala</option>
+                <option value="kose">Köşeye yasla</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fmKYolPayi">Yol payı (m)</label>
+              <input type="number" id="fmKYolPayi" inputmode="decimal" min="0" max="20" step="0.5" value="1">
+              <div class="field-error" id="fmKYolPayiHata"></div>
+            </div>
+          </div>
+          <p class="field-hint">0° doğu-batı yönündedir; açı saat yönünün tersine artar. Mevcut sıra düzeni, aşağıdaki otomatik dizilimle değiştirilir; aynı kodlu ağaçların kayıtları korunur.</p>
+          <p class="fm-kurulum-onizleme" id="fmKOnizleme" aria-live="polite"></p>
         </div>
-        <p class="field-hint mt-3">Uydu görüntüsü ve yer arama için internet gerekir. Önce yeri bulun, sınırı (ve varsa yolu) çizin.</p>`
+
+        <div class="btn-row mt-3">
+          <button type="button" class="btn btn-primary btn-sm" id="fmKurulumKaydetBtn" disabled>🛰️ Uyduya geçir ve kaydet</button>
+        </div>
+        <p class="field-hint mt-3">Uydu görüntüsü ve yer arama için internet gerekir. Önce yeri bulun, sınırı (ve varsa yolu) çizin; önizlemede ağaçların yerleşimini görün.</p>`
         : `<p class="dim">Bu bahçenin uydu sınırı yok. Sınır eklemek için bahçe sahibi olmalısınız.</p>`}
       </div>` : ""}
 
@@ -259,6 +313,19 @@ export default function render(container, params = {}) {
     kYolGeriAl: container.querySelector("#fmKYolGeriAl"),
     kYolSil: container.querySelector("#fmKYolSil"),
     kYolTemizle: container.querySelector("#fmKYolTemizle"),
+    kAgac: container.querySelector("#fmKAgac"),
+    kSira: container.querySelector("#fmKSira"),
+    kYon: container.querySelector("#fmKYon"),
+    kYonAyarla: container.querySelector("#fmKYonAyarla"),
+    kKenar: container.querySelector("#fmKKenar"),
+    kHizalama: container.querySelector("#fmKHizalama"),
+    kYolPayi: container.querySelector("#fmKYolPayi"),
+    kAgacHata: container.querySelector("#fmKAgacHata"),
+    kSiraHata: container.querySelector("#fmKSiraHata"),
+    kYonHata: container.querySelector("#fmKYonHata"),
+    kKenarHata: container.querySelector("#fmKKenarHata"),
+    kYolPayiHata: container.querySelector("#fmKYolPayiHata"),
+    kOnizleme: container.querySelector("#fmKOnizleme"),
     modSinir: container.querySelector("#fmModSinir"),
     modYol: container.querySelector("#fmModYol"),
     dSinirAraclar: container.querySelector("#fmDSinirAraclar"),
@@ -309,6 +376,7 @@ export default function render(container, params = {}) {
   const agacKatmani = L.layerGroup().addTo(map);
   const koseKatmani = L.layerGroup().addTo(map);
   const yolKatmani = L.layerGroup().addTo(map);
+  const onizlemeKatmani = L.layerGroup().addTo(map);
   let poligon = null;
   let koseIsaretleri = [];
   const isaretler = new Map();     // code → L.Marker
@@ -532,11 +600,13 @@ export default function render(container, params = {}) {
     const durum = statusOf(belge);
     const renk = agacDurumRengi(belge);
     const silebilir = sahip;
+    const hastalik = belge?.disease ? hastalikBul(belge.disease) : null;
     return `
       <div class="fm-bilgi-satir">
         <span class="fm-durum-nokta" style="background:${attr(renk)}" aria-hidden="true"></span>
         <strong class="fm-kod">${esc(code)}</strong>
         <span class="badge">${esc(durum)}</span>
+        ${hastalik ? `<span class="badge fm-hastalik-rozet">${esc(hastalik.ikon || "🐛")} ${esc(hastalik.ad)}</span>` : ""}
         <span class="grow"></span>
         <a class="btn btn-sm btn-primary" id="fmAgacKarti"
            href="#/agac/${attr(encodeURIComponent(code))}">Ağaç kartı</a>
@@ -1048,7 +1118,197 @@ export default function render(container, params = {}) {
       metin += ` · ${dog.hata}`;
     }
     el.kurulumBilgi.textContent = metin;
-    if (el.kurulumKaydetBtn) el.kurulumKaydetBtn.disabled = !!dog.hata || state.islemde;
+    kurulumOnizlemeGuncelle();
+  }
+
+  /* --- Uyduya geçirme: dikim ayarları + canlı dizilim önizlemesi --- */
+
+  function kurulumSayiOku(deger) {
+    const s = String(deger ?? "").trim().replace(",", ".");
+    if (!s) return NaN;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  function kurulumAyarlariniOku() {
+    const hataYaz = (span, mesaj) => { if (span) span.textContent = mesaj || ""; };
+    let gecerli = true;
+
+    const agac = kurulumSayiOku(el.kAgac?.value);
+    if (!(agac >= BOSLUK_MIN && agac <= BOSLUK_MAX)) {
+      hataYaz(el.kAgacHata, "Ağaç aralığı 0,5 ile 50 metre arasında olmalı.");
+      gecerli = false;
+    } else hataYaz(el.kAgacHata, "");
+
+    const sira = kurulumSayiOku(el.kSira?.value);
+    if (!(sira >= BOSLUK_MIN && sira <= BOSLUK_MAX)) {
+      hataYaz(el.kSiraHata, "Sıra aralığı 0,5 ile 50 metre arasında olmalı.");
+      gecerli = false;
+    } else hataYaz(el.kSiraHata, "");
+
+    const yon = kurulumSayiOku(el.kYon?.value);
+    if (!(Number.isFinite(yon) && yon >= 0 && yon <= 359)) {
+      hataYaz(el.kYonHata, "Sıra yönü 0 ile 359 derece arasında olmalı.");
+      gecerli = false;
+    } else hataYaz(el.kYonHata, "");
+
+    const kenar = kurulumSayiOku(el.kKenar?.value);
+    if (!(kenar >= BOSLUK_MIN && kenar <= BOSLUK_MAX)) {
+      hataYaz(el.kKenarHata, "Kenar boşluğu 0,5 ile 50 metre arasında olmalı.");
+      gecerli = false;
+    } else hataYaz(el.kKenarHata, "");
+
+    const yolPayi = kurulumSayiOku(el.kYolPayi?.value);
+    if (!(Number.isFinite(yolPayi) && yolPayi >= 0 && yolPayi <= 20)) {
+      hataYaz(el.kYolPayiHata, "Yol payı 0 ile 20 metre arasında olmalı.");
+      gecerli = false;
+    } else hataYaz(el.kYolPayiHata, "");
+
+    const hizalama = ["eniyi", "orta", "kose"].includes(el.kHizalama?.value)
+      ? el.kHizalama.value : "eniyi";
+    if (!gecerli) return { ok: false };
+    return { ok: true, ayarlar: { agac, sira, yon, kenar, yolPayi, hizalama } };
+  }
+
+  function kurulumOnizlemeTemizle() {
+    state.kurulumOnizleme = null;
+    onizlemeKatmani.clearLayers();
+  }
+
+  /** Ayarlara göre ağaç dizilimini hesaplar, haritada gösterir. */
+  function kurulumOnizlemeGuncelle() {
+    if (!state.kurulum || state.yokEdildi || !el.kurulumKaydetBtn) return;
+    kurulumOnizlemeTemizle();
+
+    const t = state.taslak || [];
+    const dog = kurulumTaslakDogrula();
+    if (dog.hata || !dog.field) {
+      if (el.kOnizleme) {
+        el.kOnizleme.className = "fm-kurulum-onizleme";
+        el.kOnizleme.textContent = t.length < FIELD_MIN_KOSE
+          ? "Sınırı çizince ağaç yerleşimi burada önizlenir."
+          : dog.hata;
+      }
+      el.kurulumKaydetBtn.disabled = true;
+      return;
+    }
+
+    const local = fieldToLocal(dog.field);
+    const yollarLocal = fieldRoadsLocal(dog.field);
+
+    // Sıra yönü: kullanıcı kendisi değiştirmediyse en uzun kenara göre ayarla
+    if (!state.kurulumYonDokunuldu && state.mod === "sinir") {
+      const aci = enUzunKenarAcisi(local.corners);
+      if (aci !== null && el.kYon && String(aci) !== el.kYon.value) {
+        el.kYon.value = String(aci);
+      }
+    }
+
+    const ayarSonuc = kurulumAyarlariniOku();
+    if (!ayarSonuc.ok) {
+      if (el.kOnizleme) {
+        el.kOnizleme.className = "fm-kurulum-onizleme hata";
+        el.kOnizleme.textContent = "Dikim ayarlarını düzeltin.";
+      }
+      el.kurulumKaydetBtn.disabled = true;
+      return;
+    }
+    const a = ayarSonuc.ayarlar;
+
+    const sonuc = dizilimUret({
+      corners: local.corners,
+      engeller: yollarLocal,
+      hizalama: a.hizalama,
+      engelPay: a.yolPayi,
+      spacing: { tree: a.agac, row: a.sira, margin: a.kenar },
+      rowDir: a.yon
+    });
+    if (sonuc.hata) {
+      if (el.kOnizleme) {
+        el.kOnizleme.className = "fm-kurulum-onizleme hata";
+        el.kOnizleme.textContent = sonuc.hata;
+      }
+      el.kurulumKaydetBtn.disabled = true;
+      return;
+    }
+
+    const noktalar = sonuc.noktalar;
+    let rows = 0;
+    let cols = 0;
+    for (const n of noktalar) {
+      if (n.sira > rows) rows = n.sira;
+      if (n.sutun > cols) cols = n.sutun;
+    }
+    if (rows > SIRA_SINIRI || cols > SUTUN_SINIRI) {
+      if (el.kOnizleme) {
+        el.kOnizleme.className = "fm-kurulum-onizleme hata";
+        el.kOnizleme.textContent = "Dizilim en fazla 99 sıra ve 99 sütun olabilir; aralıkları büyütün.";
+      }
+      el.kurulumKaydetBtn.disabled = true;
+      return;
+    }
+    const kodSonuc = dizilimKodlari(id, noktalar, 1);
+    if (kodSonuc.hata) {
+      if (el.kOnizleme) {
+        el.kOnizleme.className = "fm-kurulum-onizleme hata";
+        el.kOnizleme.textContent = kodSonuc.hata;
+      }
+      el.kurulumKaydetBtn.disabled = true;
+      return;
+    }
+
+    for (const n of noktalar) {
+      const ll = localToField(n.x, n.y, local.origin);
+      L.circleMarker([ll.lat, ll.lng], {
+        radius: 4,
+        className: "fm-onizleme-nokta",
+        interactive: false,
+        weight: 1
+      }).addTo(onizlemeKatmani);
+    }
+
+    // Mevcut kayıtlı ağaçlardan yeni dizilime uyan / uymayanlar
+    const yeniKodlar = new Set(kodSonuc.kodlar.map((k) => k.code));
+    const mevcut = store.treesSnapshot();
+    let korunan = 0;
+    let kayip = 0;
+    const kayipOrnek = [];
+    for (const code of allCodes(id)) {
+      if (isManual(code)) continue;
+      const belge = mevcut.get(code);
+      if (!belge || !isRecorded(belge)) continue;
+      if (yeniKodlar.has(code)) korunan++;
+      else {
+        kayip++;
+        if (kayipOrnek.length < 3) kayipOrnek.push(code);
+      }
+    }
+
+    const alan = fieldAreaM2(local.corners);
+    let metin = `Önizleme: ${noktalar.length} ağaç · ${rows} sıra × en fazla ${cols} sütun · ` +
+      `ağaç başına ${sayiYaz(alan / Math.max(1, noktalar.length))} m²`;
+    if (yollarLocal.length) {
+      metin += ` · ${yollarLocal.length} yol için ${sonuc.engelAtlanan || 0} nokta dışarıda`;
+    }
+    if (korunan) metin += ` · ${korunan} kayıtlı ağaç korunur`;
+    if (kayip) metin += ` · DİKKAT: ${kayip} kayıtlı ağaç (ör. ${kayipOrnek.join(", ")}) yeni dizilime sığmıyor`;
+    if (el.kOnizleme) {
+      el.kOnizleme.className = "fm-kurulum-onizleme" + (kayip ? " uyari" : "");
+      el.kOnizleme.textContent = metin;
+    }
+
+    state.kurulumOnizleme = {
+      noktalar: kodSonuc.kodlar,
+      rows,
+      cols,
+      field: dog.field,
+      ayarlar: a,
+      toplam: noktalar.length,
+      korunan,
+      kayip,
+      kayipOrnek
+    };
+    el.kurulumKaydetBtn.disabled = state.islemde;
   }
 
   function kurulumCiz() {
@@ -1118,27 +1378,75 @@ export default function render(container, params = {}) {
   async function kurulumKaydet() {
     if (!sahip || !state.kurulum || state.islemde) return;
     aktifYoluKapat();
-    const dog = kurulumTaslakDogrula();
-    if (dog.hata) {
-      toast(dog.hata, "err");
+    kurulumOnizlemeGuncelle();
+    const o = state.kurulumOnizleme;
+    if (!o) {
+      toast(kurulumTaslakDogrula().hata || "Önce sınırı çizin ve dikim ayarlarını düzeltin.", "err");
       return;
     }
+    const guncel = GARDENS[id];
+    if (!guncel) return;
+
+    const rowCounts = Array.from({ length: o.rows }, () => 0);
+    const rowStarts = Array.from({ length: o.rows }, () => 1);
+    for (const k of o.noktalar) {
+      // Yeni dizilim eski bahçe tanımından büyük olabilir; parseCode sıra/sütunu
+      // ESKİ tanıma göre sınırladığı için burada yalnızca kodu çözümleriz.
+      const p = parseCodeFormat(k.code);
+      if (!p || p.gardenId !== id) continue;
+      rowCounts[p.row - 1] += 1;
+      if (p.col < rowStarts[p.row - 1]) rowStarts[p.row - 1] = p.col;
+    }
+
+    const def = {
+      id,
+      name: guncel.name,
+      rows: o.rows,
+      cols: o.cols,
+      rowCounts,
+      rowStarts,
+      dir: { ...guncel.dir },
+      roadAfterRow: guncel.roadAfterRow || 0,
+      spacing: { tree: o.ayarlar.agac, row: o.ayarlar.sira, margin: o.ayarlar.kenar },
+      field: o.field
+    };
+    if (guncel.info) def.info = { ...guncel.info };
+
+    // Kayıtlı ağaçlar varsa ne olacağını açıkça söyle ve onay al
+    const toplamKayitli = o.korunan + o.kayip;
+    if (toplamKayitli > 0) {
+      let mesaj = `${guncel.name} uyduya geçirilecek: sınır kaydedilecek ve ağaçlar ` +
+        `otomatik dizilimle yeniden yerleştirilecek.\n\n` +
+        `Yeni dizilim: ${o.rows} sıra × en fazla ${o.cols} sütun = ${o.toplam} ağaç.`;
+      if (o.korunan > 0) {
+        mesaj += `\nMevcut ${toplamKayitli} kayıtlı ağaçtan ${o.korunan} tanesinin kaydı korunur.`;
+      }
+      if (o.kayip > 0) {
+        mesaj += `\n\nDİKKAT: Yeni dizilime sığmayan ${o.kayip} kayıtlı ağacın ` +
+          `(ör. ${o.kayipOrnek.join(", ")}) kaydı, geçmişi ve fotoğrafları SİLİNECEK. ` +
+          `Bu işlem geri alınamaz.`;
+      }
+      const evet = await confirmDialog(mesaj, {
+        okText: o.kayip > 0 ? "Evet, yine de geçir" : "Evet, uyduya geçir",
+        cancelText: "Vazgeç",
+        danger: o.kayip > 0
+      });
+      if (!evet) return;
+    }
+
     state.islemde = true;
-    kurulumBilgiGuncelle();
+    if (el.kurulumKaydetBtn) el.kurulumKaydetBtn.disabled = true;
     try {
-      await store.saveField(id, dog.field);
-      state.yollar = yolKopya(dog.field.roads);
-      yollariCiz();
-      const yolSayisi = state.yollar.length;
+      const sonuc = await store.convertGardenToSatellite(id, def, o.noktalar);
       toast(
-        yolSayisi ? `Uydu sınırı eklendi (${yolSayisi} yol).` : "Uydu sınırı eklendi.",
+        `${guncel.name} uyduya geçirildi (${sonuc.trees} ağaç` +
+        (sonuc.removed ? `, ${sonuc.removed} eski kayıt kaldırıldı` : "") + ").",
         "ok"
       );
     } catch (err) {
-      toast(err?.message || "Sınır kaydedilemedi.", "err");
-    } finally {
+      toast(err?.message || "Bahçe uyduya geçirilemedi.", "err");
       state.islemde = false;
-      if (!state.yokEdildi) kurulumBilgiGuncelle();
+      if (!state.yokEdildi) kurulumOnizlemeGuncelle();
     }
   }
 
@@ -1275,6 +1583,26 @@ export default function render(container, params = {}) {
       kurulumCiz();
     });
     el.kurulumKaydetBtn?.addEventListener("click", () => { kurulumKaydet(); });
+    for (const inp of [el.kAgac, el.kSira, el.kKenar, el.kYolPayi]) {
+      inp?.addEventListener("input", () => kurulumOnizlemeGuncelle());
+    }
+    el.kYon?.addEventListener("input", () => {
+      state.kurulumYonDokunuldu = true;
+      kurulumOnizlemeGuncelle();
+    });
+    el.kHizalama?.addEventListener("change", () => kurulumOnizlemeGuncelle());
+    el.kYonAyarla?.addEventListener("click", () => {
+      const dog = kurulumTaslakDogrula();
+      if (!dog.field) {
+        toast("Önce sınırı çizin (en az 3 köşe).", "warn");
+        return;
+      }
+      const aci = enUzunKenarAcisi(fieldToLocal(dog.field).corners);
+      if (aci === null) return;
+      state.kurulumYonDokunuldu = true;
+      if (el.kYon) el.kYon.value = String(aci);
+      kurulumOnizlemeGuncelle();
+    });
     el.kModSinir?.addEventListener("click", () => moduAyarla("sinir"));
     el.kModYol?.addEventListener("click", () => moduAyarla("yol"));
     el.kYolBitir?.addEventListener("click", () => yoluBitir());

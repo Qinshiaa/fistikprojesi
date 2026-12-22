@@ -30,6 +30,7 @@
 
 import { slug } from "./util.js";
 import { validateField } from "./field.js";
+import { HASTALIK_IDLERI } from "./diseases.js";
 
 /* ==================================================================
  * 1) SABİT LİSTELER
@@ -82,7 +83,7 @@ export const ACTIVITY_SCOPES = [
   "Seçilen ağaçlar"
 ];
 
-export const HEALTH_TYPES = ["Hastalık", "Kuruma"];
+export const HEALTH_TYPES = ["Hastalık", "Zararlı", "Besin Eksikliği", "Kuruma"];
 
 export const HEALTH_STATUSES = [
   "Belirti görüldü",
@@ -329,10 +330,38 @@ export function validateGardenDef(ham) {
     field = sonuc.field;
   }
 
+  // İsteğe bağlı dikim ölçüleri (`spacing`): haritasız eklenen bahçede
+  // sorulan ağaç aralığı, sıra aralığı ve kenar boşluğudur. Bahçe
+  // uyduya geçirilirken bu değerler hazır gelir. Eski kayıtlarda yoktur.
+  let spacing;
+  if (ham.spacing !== undefined && ham.spacing !== null) {
+    if (typeof ham.spacing !== "object" || Array.isArray(ham.spacing)) {
+      return { hata: `${name}: dikim ölçüleri geçersiz.` };
+    }
+    const agac = Number(ham.spacing.tree);
+    const sira = Number(ham.spacing.row);
+    const kenar = Number(ham.spacing.margin);
+    if (!Number.isFinite(agac) || agac < 0.5 || agac > 50) {
+      return { hata: `${name}: ağaç aralığı 0,5 ile 50 metre arasında olmalı.` };
+    }
+    if (!Number.isFinite(sira) || sira < 0.5 || sira > 50) {
+      return { hata: `${name}: sıra aralığı 0,5 ile 50 metre arasında olmalı.` };
+    }
+    if (!Number.isFinite(kenar) || kenar < 0.5 || kenar > 50) {
+      return { hata: `${name}: kenar boşluğu 0,5 ile 50 metre arasında olmalı.` };
+    }
+    spacing = {
+      tree: Math.round(agac * 100) / 100,
+      row: Math.round(sira * 100) / 100,
+      margin: Math.round(kenar * 100) / 100
+    };
+  }
+
   // Eski kayıtlardaki `parcel` alanı yok sayılır; bahçe tanımı artık
   // parsel taşımaz. Hata verilmez, diğer alanlar korunur.
   const tanim = { id, name, rows, cols, total, rowCounts, rowStarts, dir, roadAfterRow };
   if (field) tanim.field = field;
+  if (spacing) tanim.spacing = spacing;
 
   // İsteğe bağlı bahçe bilgisi (sulama, toprak, çeşit, dikim yılı, not).
   const info = temizGardenInfo(ham.info);
@@ -386,6 +415,7 @@ export function gardenDefs() {
       }
       tanim.field = f;
     }
+    if (g.spacing) tanim.spacing = { ...g.spacing };
     if (g.info) tanim.info = { ...g.info };
     return tanim;
   });
@@ -443,6 +473,7 @@ export function setGardens(liste) {
       }
       o.field = f;
     }
+    if (g.spacing) o.spacing = { ...g.spacing };
     if (g.info) o.info = { ...g.info };
     return o;
   };
@@ -1041,6 +1072,9 @@ export const TREE_FIELDS = {
   gender:     { type: "enum", list: GENDERS },
   grafted:    { type: "enum", list: GRAFTS },
   product:    { type: "enum", list: PRODUCTS },
+  /* Seçilen hastalık / zararlı / besin eksikliği (diseases.js kimliği).
+   * Boşsa kayıt yoktur. "Hastalık giderildi" bu alanı temizler. */
+  disease:    { type: "enum", list: HASTALIK_IDLERI },
 
   plantYear:  { type: "int",  min: 1900, max: 2200 },
   rootstock:  { type: "str",  max: METIN_MAX },
@@ -1257,6 +1291,7 @@ export const FIELD_LABELS = {
   gender: "Cinsiyet",
   grafted: "Aşı durumu",
   product: "Ürün durumu",
+  disease: "Hastalık",
   plantYear: "Dikim yılı",
   rootstock: "Anaç",
   variety: "Aşı çeşidi",

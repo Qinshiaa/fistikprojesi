@@ -29,7 +29,7 @@
  * ================================================================ */
 
 /** Sürüm yükseltmek için bu değeri elle değiştirin. */
-const CACHE_VERSION = "s-firebase-siz-19";
+const CACHE_VERSION = "s-firebase-siz-21";
 
 /** Uygulama kabuğu önbelleği (sürüm değişince yenisi kurulur). */
 const KABUK_CACHE = `fistik-kabuk-${CACHE_VERSION}`;
@@ -68,6 +68,7 @@ const KABUK_DOSYALARI = [
   "./js/layout.js",
   "./js/planting.js",
   "./js/field.js",
+  "./js/diseases.js",
   "./js/photos.js",
   "./js/db.js",
   "./js/backup.js",
@@ -89,6 +90,7 @@ const KABUK_DOSYALARI = [
   "./js/views/settings.js",
   "./js/views/gardenWizard.js",
   "./js/views/fieldMap.js",
+  "./js/views/diagnosis.js",
 
   // Harita kütüphanesi (proje içinde, CDN yok)
   "./vendor/leaflet/leaflet.js",

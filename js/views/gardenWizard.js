@@ -21,7 +21,7 @@ import {
   SULAMA_SECENEKLERI, TOPRAK_SECENEKLERI
 } from "../layout.js";
 import {
-  BOSLUK_MIN, BOSLUK_MAX, dizilimUret, dizilimKodlari
+  BOSLUK_MIN, BOSLUK_MAX, dizilimUret, dizilimKodlari, enUzunKenarAcisi
 } from "../planting.js";
 import {
   fieldToLocal, localToField, fieldAreaM2, validateField, fieldRoadsLocal,
@@ -118,6 +118,7 @@ export default function render(container, params) {
       sulama: "Belirlenmedi", toprak: "Belirlenmedi", cesit: "", yil: "", not: ""
     },
     ayarlarGecerli: true,
+    yonDokunuldu: false,       // kullanıcı sıra yönünü elle değiştirdi mi?
     onizleme: null,
     sonuclar: [],
     aramaJetonu: 0,
@@ -776,9 +777,22 @@ export default function render(container, params) {
   [el.ad, el.agac, el.sira, el.yon, el.kenar, el.yolPayi, el.yil, el.cesit, el.not].forEach((inp) => {
     inp.addEventListener("input", () => ayarlariDogrula());
   });
+  // Sıra yönü elle değiştirildiyse otomatik "en uzun kenar" önerisi durur.
+  el.yon.addEventListener("input", () => { state.yonDokunuldu = true; });
   [el.hizalama, el.sulama, el.toprak].forEach((sec) => {
     sec.addEventListener("change", () => ayarlariDogrula());
   });
+
+  /** Sınırın en uzun kenarının yönünü sıra yönüne yazar. */
+  function yonuEnUzunKenaraAyarla(zorla = false) {
+    if (!zorla && state.yonDokunuldu) return;
+    const h = sinirHesapla();
+    if (!h.field) return;
+    const derece = enUzunKenarAcisi(fieldToLocal(h.field).corners);
+    if (derece === null) return;
+    el.yon.value = String(derece);
+    ayarlariDogrula();
+  }
 
   el.yonAyarla.addEventListener("click", () => {
     const h = sinirHesapla();
@@ -786,26 +800,12 @@ export default function render(container, params) {
       toast("Önce sınırı çizin (en az 3 köşe).", "warn");
       return;
     }
-    const cs = fieldToLocal(h.field).corners;
-    let enUzun = -1;
-    let aci = 0;
-    for (let i = 0; i < cs.length; i++) {
-      const a = cs[i];
-      const b = cs[(i + 1) % cs.length];
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const uzunluk = Math.hypot(dx, dy);
-      if (uzunluk > enUzun) {
-        enUzun = uzunluk;
-        aci = (Math.atan2(dy, dx) * 180) / Math.PI;
-      }
-    }
-    if (!(enUzun > 0)) {
+    const derece = enUzunKenarAcisi(fieldToLocal(h.field).corners);
+    if (derece === null) {
       toast("Sınır çizili değil.", "warn");
       return;
     }
-    let derece = Math.round(aci) % 360;
-    if (derece < 0) derece += 360;
+    state.yonDokunuldu = true;
     el.yon.value = String(derece);
     ayarlariDogrula();
   });
@@ -960,6 +960,10 @@ export default function render(container, params) {
     el.harita.classList.toggle("gw-imlec-yol", state.mod === "yol" && state.adim === 2);
     if (state.sinirlar.length) sinirCiz();
     else { sinirGuncelle(); yolCiz(); }
+    // Sınır hazır olduğunda sıra yönü, en uzun kenara göre kendiliğinden
+    // ayarlanır (kullanıcı elle değiştirmediyse). Yanlış açıyla (0°) saçma
+    // dizilim oluşmasını engeller.
+    if (hedef >= 3) yonuEnUzunKenaraAyarla(false);
     if (hedef === 4) onizlemeHesapla();
     arayuzuGuncelle();
   }
